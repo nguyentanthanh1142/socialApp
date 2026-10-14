@@ -33,7 +33,6 @@ springdoc:
     path: /swagger-ui.html
 app:
   services:
-    token: ***REMOVED***
     relation:
       url: ${RELATION_SERVICE_URL:http://localhost:8086/relation}
     profile:
@@ -41,6 +40,4 @@ app:
     post:
       url: ${POST_SERVICE_URL:http://localhost:8083/post}
 jwt:
-  signerKey: ${JWT_SIGNER_KEY:***REMOVED***}
-  valid-duration: 3600 #seconds
-  refresh-duration: 36000  #seconds
+  signerKey: ${JWT_SIGNER_KEY}
