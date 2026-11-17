@@ -53,3 +53,8 @@ uploads/
 # ==========================
 .DS_Store
 Thumbs.db
+
+
+temp_seed_images/
+temp_seed_media/
+seed_output/
