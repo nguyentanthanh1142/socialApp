@@ -1,0 +1,1 @@
+export { default as AuthorHoverCard } from "../features/friends/components/AuthorHoverCard";
