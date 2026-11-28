@@ -4,19 +4,11 @@ server:
     context-path: /feed
 
 spring:
-  datasource:
-    url: ${FEED_DBMS_CONNECTION:jdbc:mysql://mysql-app:3306/feed_service}
-    username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_PASSWORD:123}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
   data:
     redis:
       host: ${REDIS_HOST:redis}
-      port: 6379
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
   kafka:
     consumer:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
@@ -41,5 +33,4 @@ app:
       url: ${POST_SERVICE_URL:http://post-service:8080/post}
 jwt:
   signerKey: ${JWT_SIGNER_KEY}
-  valid-duration: 3600 #seconds
-  refresh-duration: 36000  #seconds
+

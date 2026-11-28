@@ -1,4 +1,4 @@
-package com.ntt.common_web;
+package com.ntt.common_web.internal;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

@@ -17,9 +17,10 @@ import java.util.List;
 public class CachedPostDTO {
     String id;
     String content;
-    PostOwnerType postsOwnerType; // USER | GROUP
+    PostOwnerType postsOwnerType;
     String ownerId;
-    AuthorDTO author;
+
+    Long commentCount;
     GroupDTO group;
     List<FileResponse> files;
     Instant createdAt;

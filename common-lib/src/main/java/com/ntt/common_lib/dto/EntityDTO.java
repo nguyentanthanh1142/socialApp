@@ -1,6 +1,7 @@
 package com.ntt.common_lib.dto;
 
 
+import com.ntt.common_lib.enums.EntityType;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -11,7 +12,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class EntityDTO {
     String id;
-    String type;
+    EntityType type;
     String contentPreview;
     String thumbnailUrl;
 }

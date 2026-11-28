@@ -10,9 +10,7 @@ spring:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
     mongodb:
-      uri: ${MONGO_URI_NOTIFICATION_SERVICE:mongodb://my-mongo:27017/notification-service?authSource=admin}
-      username: ${MONGO_USERNAME:root}
-      password: ${MONGO_PASSWORD:root}
+      uri: ${MONGO_URI_NOTIFICATION_SERVICE:mongodb://root:root@my-mongo:27017/notification-service?authSource=admin}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
     consumer:
@@ -28,7 +26,7 @@ spring:
   notification:
     email:
       url: ${EMAIL_SERVICE_URL:https://api.brevo.com}
-      apikey: ${BREVO_APIKEY}
+      apikey: ${BREVO_API_KEY}
       provider: brevoEmailProvider
       sender:
         name: ${NOTIFICATION_SENDER_NAME:Thanh Nguyen}

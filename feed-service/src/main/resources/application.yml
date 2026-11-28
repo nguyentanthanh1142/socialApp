@@ -4,19 +4,12 @@ server:
     context-path: /feed
 
 spring:
-  datasource:
-    url: ${FEED_DBMS_CONNECTION:jdbc:mysql://localhost:3307/feed_service}
-    username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_PASSWORD:123}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
-      port: 6379
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      username: ${REDIS_USERNAME:default}
+      password: ${REDIS_PASSWORD}
   kafka:
     consumer:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}

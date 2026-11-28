@@ -4,10 +4,49 @@ spring:
   application:
     name: feed-ai-service
   ai:
+    retry:
+      max-attempts: 1
     openai:
       api-key: ${GEMINI_KEY}
       chat:
-        base-url: https://generativelanguage.googleapis.com/v1beta/openai/
-        completion-path: /v1beta/openai/chat/completions
+        base-url: https://generativelanguage.googleapis.com
+        completions-path: /v1beta/openai/chat/completions
         options:
-          model: gemini-2.0-flash
+          model: ${GEMINI_MODEL:gemini-3.1-flash-lite}
+          temperature: 0.2
+  task:
+    scheduling:
+      pool:
+        size: 2
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      username: ${REDIS_USERNAME:default}
+      password: ${REDIS_PASSWORD}
+      ssl:
+        enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      group-id: feed-ai-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+app:
+  ai:
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:15}
+    chat-endpoint-enabled: ${AI_CHAT_ENDPOINT_ENABLED:false}
+    requests-per-minute: ${AI_RPM:10}
+    retry:
+      max-attempts: 3
+      rate-limit-delay: 45s
+      transient-delay: 20s
+      visibility-timeout: 2m
+      batch-size: 3
+      task-ttl: 1d

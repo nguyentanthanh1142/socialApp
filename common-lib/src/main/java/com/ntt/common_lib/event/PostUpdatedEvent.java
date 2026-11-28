@@ -19,5 +19,6 @@ public class PostUpdatedEvent {
     String content;
     Instant createdAt;
     List<FileResponse> files;
+    Long commentCount;
     PostPrivacy privacy;
 }

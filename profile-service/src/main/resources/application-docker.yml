@@ -7,6 +7,7 @@ spring:
     name: profile-service
   neo4j:
     uri: ${NEO4J_URI:bolt://my-neo4j:7687}
+    database: ${NEO4J_DATABASE:neo4j}
     authentication:
       username: ${NEO4J_USERNAME:neo4j}
       password: ${NEO4J_PASSWORD:123456789}
@@ -22,6 +23,7 @@ spring:
 app:
   services:
     file-service: ${FILE_SERVICE_URL:http://file-service:8080/file}
+    identity-service: ${IDENTITY_SERVICE_URL:http://identity-service:8080/identity}
 springdoc:
   api-docs:
     path: /v3/api-docs

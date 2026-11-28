@@ -1,4 +1,4 @@
-package com.ntt.feed_ai_service.servicee;
+package com.ntt.feed_ai_service.service;
 
 import com.ntt.feed_ai_service.dto.ChatRequest;
 import org.springframework.ai.chat.client.ChatClient;

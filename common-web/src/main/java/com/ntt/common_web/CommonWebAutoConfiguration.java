@@ -1,5 +1,6 @@
 package com.ntt.common_web;
 
+import com.ntt.common_web.internal.ServiceTokenGenerator;
 import feign.RequestInterceptor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;

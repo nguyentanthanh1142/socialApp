@@ -1,5 +1,6 @@
 package com.ntt.common_lib.dto;
 
+import com.ntt.common_lib.constant.Gender;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -10,8 +11,11 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class UserProfileDTO {
     String userId;
-    String name;
+    String username;
+    String fullName;
     String firstName;
     String lastName;
     String avatarUrl;
+    @Builder.Default
+    int gender = Gender.UNKNOWN;
 }

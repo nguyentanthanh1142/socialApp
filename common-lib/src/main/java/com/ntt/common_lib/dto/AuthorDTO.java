@@ -14,5 +14,4 @@ public class AuthorDTO {
     String firstName;
     String lastName;
     String avatarUrl;
-
 }

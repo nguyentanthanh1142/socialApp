@@ -9,8 +9,6 @@ spring:
   data:
     mongodb:
       uri: ${MONGO_URI_ADMIN_SERVICE:mongodb://root:root@my-mongo:27017/admin-service?authSource=admin}
-      username: ${MONGO_USERNAME:root}
-      password: ${MONGO_PASSWORD:root}
   thymeleaf:
     cache: false
     prefix: classpath:/templates/

@@ -1,5 +1,6 @@
-package com.ntt.common_web;
+package com.ntt.common_web.internal;
 
+import com.ntt.common_web.ServiceCallException;
 import feign.Response;
 import feign.codec.ErrorDecoder;
 import org.slf4j.Logger;

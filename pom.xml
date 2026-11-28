@@ -1,63 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
-                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+                             https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.ntt</groupId>
     <artifactId>social-app-system</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>Identity System</name>
+    <name>Social App System</name>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>3.4.5</version>
-        <relativePath />
+        <relativePath/>
     </parent>
 
     <modules>
-        <module>identity-service</module>
-        <module>api-gateway</module>
-        <module>post-service</module>
+        <!-- Shared Modules -->
         <module>common-lib</module>
         <module>common-web</module>
+
+        <!-- Core & Edge Services -->
+        <module>api-gateway</module>
+        <module>identity-service</module>
+        <module>profile-service</module>
+        <module>relation-service</module>
+
+        <!-- Domain Services -->
+        <module>post-service</module>
+        <module>feed-service</module>
         <module>file-service</module>
         <module>chat-service</module>
         <module>notification-service</module>
-        <module>relation-service</module>
-        <module>profile-service</module>
-        <module>feed-service</module>
         <module>admin-service</module>
     </modules>
 
     <properties>
         <java.version>21</java.version>
-        <spring.boot.version>3.4.5</spring.boot.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+
+        <!-- Spring & Cloud -->
+        <spring.boot.version>3.4.5</spring.boot.version>
+        <spring-cloud.version>2024.0.2</spring-cloud.version>
+        <springdoc.version>2.8.5</springdoc.version>
+        <feign-hc5.version>13.4</feign-hc5.version>
+
+        <!-- Lombok & MapStruct (giữ cả alias cũ để các service con không lỗi) -->
         <lombok.version>1.18.36</lombok.version>
         <projectlombok-lombok.version>1.18.36</projectlombok-lombok.version>
-
-        <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
-
+        <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
-        <spotless.version>2.43.0</spotless.version>
-        <spring-cloud.version>2024.0.2</spring-cloud.version>
+
+        <!-- Plugins & Extra Libs -->
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
-        <springdoc.version>2.8.5</springdoc.version>
+        <spotless.version>2.43.0</spotless.version>
+        <jacoco.version>0.8.12</jacoco.version>
+        <netty-socketio.version>2.0.13</netty-socketio.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- Internal Shared Modules -->
             <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-dependencies</artifactId>
-                <version>${spring.boot.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
+                <groupId>com.ntt</groupId>
+                <artifactId>common-lib</artifactId>
+                <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.ntt</groupId>
+                <artifactId>common-web</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <!-- Spring Cloud BOM -->
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
@@ -65,6 +84,8 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+
+            <!-- OpenAPI / Swagger -->
             <dependency>
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -75,10 +96,29 @@
                 <artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
                 <version>${springdoc.version}</version>
             </dependency>
+
+            <!-- Feign & Socket.IO -->
             <dependency>
                 <groupId>io.github.openfeign</groupId>
                 <artifactId>feign-hc5</artifactId>
-                <version>13.4</version>
+                <version>${feign-hc5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.corundumstudio.socketio</groupId>
+                <artifactId>netty-socketio</artifactId>
+                <version>${netty-socketio.version}</version>
+            </dependency>
+
+            <!-- MapStruct & Lombok Binding -->
+            <dependency>
+                <groupId>org.mapstruct</groupId>
+                <artifactId>mapstruct</artifactId>
+                <version>${mapstruct.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok-mapstruct-binding</artifactId>
+                <version>${lombok-mapstruct-binding.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -90,14 +130,22 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
                     <version>${spring.boot.version}</version>
+                    <configuration>
+                        <excludes>
+                            <exclude>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                            </exclude>
+                        </excludes>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
                     <configuration>
-                        <source>21</source>
-                        <target>21</target>
+                        <source>${java.version}</source>
+                        <target>${java.version}</target>
                         <annotationProcessorPaths>
                             <path>
                                 <groupId>org.projectlombok</groupId>
@@ -112,10 +160,20 @@
                             <path>
                                 <groupId>org.mapstruct</groupId>
                                 <artifactId>mapstruct-processor</artifactId>
-                                <version>${org.mapstruct.version}</version>
+                                <version>${mapstruct.version}</version>
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>com.diffplug.spotless</groupId>
+                    <artifactId>spotless-maven-plugin</artifactId>
+                    <version>${spotless.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>

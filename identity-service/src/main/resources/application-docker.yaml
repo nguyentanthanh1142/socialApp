@@ -37,3 +37,5 @@ jwt:
 app:
   services:
     profile: ${PROFILE_SERVICE_URL:http://profile-service:8080/profile}
+  seeder:
+    secret-key: ${SEEDER_SECRET_KEY:my-seeder-secret-key}

@@ -15,8 +15,10 @@ spring:
     show-sql: true
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      username: ${REDIS_USERNAME:default}
+      password: ${REDIS_PASSWORD}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
     producer:
@@ -40,7 +42,8 @@ app:
     url: ${VERIFY_EMAIL_URL:http://localhost:8888/api/v1/identity/auth/verify}
   frontend:
     url: ${FRONTEND_URL:http://localhost:3000}
-
+  seeder:
+    secret-key: ${SEEDER_SECRET_KEY:my-seeder-secret-key}
 springdoc:
   api-docs:
     path: /v3/api-docs
