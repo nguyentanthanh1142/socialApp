@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { Box } from '@mui/material';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
-import { adminLogOut } from '../../../services/admin/adminAuthService';
+import { adminLogOut } from '../services/adminAuthService';
 
 const AdminLayout = () => {
   const navigate = useNavigate();

@@ -17,9 +17,9 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import NewChatPopover from "./NewChatPopover";
-import { getAvatarUrl } from "../../../utils/avatarUtils";
-import { formatLocaleDate } from "../../../utils/dateUtils";
-import EmptyState from "../../../components/EmptyState";
+import { getAvatarUrl } from "@/utils/avatarUtils";
+import { formatLocaleDate } from "@/utils/dateUtils";
+import EmptyState from "@/components/EmptyState";
 import ChatBubbleOutlineOutlinedIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 
 export default function ConversationList({

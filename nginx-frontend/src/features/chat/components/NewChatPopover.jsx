@@ -17,8 +17,8 @@ import {
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
-import { search as searchUsers } from "../../../services/userService";
-import { getAvatarUrl } from "../../../utils/avatarUtils";
+import { search as searchUsers } from "@/services/userService";
+import { getAvatarUrl } from "@/utils/avatarUtils";
 
 const NewChatPopover = ({ anchorEl, open, onClose, onSelectUser }) => {
   const [searchQuery, setSearchQuery] = useState("");

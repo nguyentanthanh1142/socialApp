@@ -1,3 +1,4 @@
+import React, { useState, useEffect } from "react";
 import { Box, Card, TextField, Button, CircularProgress, Typography } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -7,24 +8,80 @@ import EmailIcon from "@mui/icons-material/Email";
 import LocationCityIcon from "@mui/icons-material/LocationCity";
 import CakeIcon from "@mui/icons-material/Cake";
 import SaveIcon from "@mui/icons-material/Save";
+import dayjs from "dayjs";
+import { updateProfile } from "../services/userService";
 
 /**
  * Tab "Edit Profile" — form chỉnh sửa thông tin cơ bản + lưu.
  */
 export default function ProfileEditTab({
-  firstname,
-  setFirstName,
-  lastname,
-  setLastName,
-  email,
-  setEmail,
-  city,
-  setCity,
-  birthday,
-  setDob,
-  updateLoading,
-  onSave,
+  user,
+  onUserUpdated,
+  firstname: propFirstName,
+  setFirstName: propSetFirstName,
+  lastname: propLastName,
+  setLastName: propSetLastName,
+  email: propEmail,
+  setEmail: propSetEmail,
+  city: propCity,
+  setCity: propSetCity,
+  birthday: propBirthday,
+  setDob: propSetDob,
+  updateLoading: propUpdateLoading,
+  onSave: propOnSave,
 }) {
+  const [localFirstName, setLocalFirstName] = useState(user?.firstname || user?.firstName || "");
+  const [localLastName, setLocalLastName] = useState(user?.lastname || user?.lastName || "");
+  const [localEmail, setLocalEmail] = useState(user?.email || "");
+  const [localCity, setLocalCity] = useState(user?.city || user?.currentCity || "");
+  const [localBirthday, setLocalBirthday] = useState(user?.birthday ? dayjs(user.birthday) : null);
+  const [localLoading, setLocalLoading] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setLocalFirstName(user.firstname || user.firstName || "");
+      setLocalLastName(user.lastname || user.lastName || "");
+      setLocalEmail(user.email || "");
+      setLocalCity(user.city || user.currentCity || "");
+      setLocalBirthday(user.birthday ? dayjs(user.birthday) : null);
+    }
+  }, [user]);
+
+  const firstname = propFirstName !== undefined ? propFirstName : localFirstName;
+  const setFirstName = propSetFirstName || setLocalFirstName;
+  const lastname = propLastName !== undefined ? propLastName : localLastName;
+  const setLastName = propSetLastName || setLocalLastName;
+  const email = propEmail !== undefined ? propEmail : localEmail;
+  const setEmail = propSetEmail || setLocalEmail;
+  const city = propCity !== undefined ? propCity : localCity;
+  const setCity = propSetCity || setLocalCity;
+  const birthday = propBirthday !== undefined ? propBirthday : localBirthday;
+  const setDob = propSetDob || setLocalBirthday;
+  const updateLoading = propUpdateLoading !== undefined ? propUpdateLoading : localLoading;
+
+  const handleSave = async () => {
+    if (propOnSave) {
+      propOnSave();
+      return;
+    }
+    setLocalLoading(true);
+    try {
+      const profileData = {
+        firstname,
+        lastname,
+        email,
+        city,
+        birthday: birthday ? (dayjs.isDayjs(birthday) ? birthday.format("YYYY-MM-DD") : dayjs(birthday).format("YYYY-MM-DD")) : null,
+      };
+      await updateProfile(profileData);
+      onUserUpdated?.(profileData);
+    } catch (err) {
+      console.error("Error updating profile:", err);
+    } finally {
+      setLocalLoading(false);
+    }
+  };
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
       {/* ── Card 1: Basic Information ── */}
@@ -192,7 +249,7 @@ export default function ProfileEditTab({
         <Button
           variant="contained"
           size="large"
-          onClick={onSave}
+          onClick={handleSave}
           disabled={updateLoading}
           startIcon={
             updateLoading ? (

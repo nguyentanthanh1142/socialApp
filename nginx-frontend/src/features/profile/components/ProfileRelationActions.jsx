@@ -27,14 +27,14 @@ import {
   unfriendUser,
   blockUser,
   unblockUser,
-} from "../../friends/services/friendService";
-import { useChat } from "../../../providers/ChatProvider";
+} from "@/features/friends/services/friendService";
+import { useChat } from "@/providers/ChatProvider";
 
 const btnSx = { borderRadius: 2, textTransform: "none", fontWeight: 600, px: 2 };
 
 export default function ProfileRelationActions({ targetUserId, onMessage, onStatusChange }) {
   const navigate = useNavigate();
-  const { startConversation = () => {} } = useChat();
+  const { startConversation = () => { } } = useChat();
   const [statusData, setStatusData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
@@ -46,13 +46,13 @@ export default function ProfileRelationActions({ targetUserId, onMessage, onStat
     try {
       const res = await getRelationshipStatus(targetUserId);
       const next = res?.data?.result || null;
+      console.log("Relation status data:", next);
       setStatusData(next);
       onStatusChange?.(next);
     } catch (err) {
       console.error("Failed to load relation status", err);
       setStatusData({
         status: "NONE",
-        isIssuer: false,
         availableActions: ["SEND_REQUEST", "BLOCK"],
       });
     } finally {
@@ -126,31 +126,33 @@ export default function ProfileRelationActions({ targetUserId, onMessage, onStat
     );
   }
 
+  const actions = statusData?.availableActions || [];
   const status = statusData?.status || "NONE";
-  const isIssuer = Boolean(statusData?.isIssuer);
-  const normalized = status === "REJECTED" || status === "NONE" ? "NONE" : status;
+  const showMessage = status === "ACCEPTED";
 
-  const showMessage = normalized === "ACCEPTED";
+  const renderActions = () => {
+    // 1. Trường hợp đang có yêu cầu kết bạn (PENDING)
+    if (actions.includes("CANCEL_REQUEST")) {
+      return (
+        <Button
+          type="button"
+          variant="outlined"
+          color="inherit"
+          startIcon={acting ? <CircularProgress size={16} /> : <CloseIcon />}
+          disabled={acting}
+          onClick={() => runAction("CANCEL_REQUEST")}
+          sx={btnSx}
+        >
+          Cancel Request
+        </Button>
+      );
+    }
 
-  const renderPrimaryActions = () => {
-    if (normalized === "PENDING") {
-      if (isIssuer) {
-        return (
-          <Button
-            variant="outlined"
-            color="inherit"
-            startIcon={acting ? <CircularProgress size={16} /> : <CloseIcon />}
-            disabled={acting}
-            onClick={() => runAction("CANCEL_REQUEST")}
-            sx={btnSx}
-          >
-            Cancel Request
-          </Button>
-        );
-      }
+    if (actions.includes("ACCEPT_REQUEST") || actions.includes("REJECT_REQUEST")) {
       return (
         <>
           <Button
+            type="button"
             variant="contained"
             startIcon={acting ? <CircularProgress size={16} color="inherit" /> : <CheckIcon />}
             disabled={acting}
@@ -160,6 +162,7 @@ export default function ProfileRelationActions({ targetUserId, onMessage, onStat
             Accept
           </Button>
           <Button
+            type="button"
             variant="outlined"
             color="inherit"
             startIcon={<CloseIcon />}
@@ -173,24 +176,50 @@ export default function ProfileRelationActions({ targetUserId, onMessage, onStat
       );
     }
 
-    if (normalized === "ACCEPTED") {
+    if (actions.includes("UNFRIEND")) {
       return (
-        <Button
-          variant="outlined"
-          color="inherit"
-          startIcon={acting ? <CircularProgress size={16} /> : <PersonRemoveIcon />}
-          disabled={acting}
-          onClick={() => runAction("UNFRIEND")}
-          sx={btnSx}
-        >
-          Unfriend
-        </Button>
+        <>
+          <Button
+            type="button"
+            variant="outlined"
+            color="inherit"
+            startIcon={acting ? <CircularProgress size={16} /> : <PersonRemoveIcon />}
+            disabled={acting}
+            onClick={() => runAction("UNFRIEND")}
+            sx={btnSx}
+          >
+            Unfriend
+          </Button>
+          <IconButton
+            type="button"
+            aria-label="More actions"
+            onClick={(e) => setMenuAnchor(e.currentTarget)}
+            sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2 }}
+          >
+            <MoreHorizIcon />
+          </IconButton>
+          <Menu
+            anchorEl={menuAnchor}
+            open={Boolean(menuAnchor)}
+            onClose={() => setMenuAnchor(null)}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+          >
+            <MenuItem onClick={() => runAction("BLOCK")} disabled={acting}>
+              <ListItemIcon>
+                <BlockIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>Block</ListItemText>
+            </MenuItem>
+          </Menu>
+        </>
       );
     }
 
-    if (normalized === "BLOCKED") {
+    if (actions.includes("UNBLOCK")) {
       return (
         <Button
+          type="button"
           variant="contained"
           startIcon={acting ? <CircularProgress size={16} color="inherit" /> : <LockOpenIcon />}
           disabled={acting}
@@ -205,6 +234,7 @@ export default function ProfileRelationActions({ targetUserId, onMessage, onStat
     return (
       <>
         <Button
+          type="button"
           variant="contained"
           startIcon={acting ? <CircularProgress size={16} color="inherit" /> : <PersonAddIcon />}
           disabled={acting}
@@ -214,6 +244,7 @@ export default function ProfileRelationActions({ targetUserId, onMessage, onStat
           Add Friend
         </Button>
         <IconButton
+          type="button"
           aria-label="More actions"
           onClick={(e) => setMenuAnchor(e.currentTarget)}
           sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2 }}
@@ -240,9 +271,10 @@ export default function ProfileRelationActions({ targetUserId, onMessage, onStat
 
   return (
     <>
-      {renderPrimaryActions()}
+      {renderActions()}
       {showMessage && (
         <Button
+          type="button"
           variant="outlined"
           startIcon={<ChatIcon />}
           disabled={acting}

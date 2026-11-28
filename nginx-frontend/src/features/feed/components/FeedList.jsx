@@ -1,7 +1,7 @@
-import { Box, CircularProgress, Alert, Button } from "@mui/material";
+import { Box, CircularProgress, Alert, Button, Card } from "@mui/material";
 import DynamicFeedOutlinedIcon from "@mui/icons-material/DynamicFeedOutlined";
 import PostCard from "./PostCard";
-import EmptyState from "../../../components/EmptyState";
+import EmptyState from "@/components/EmptyState";
 
 export default function FeedList({
   posts,
@@ -42,14 +42,25 @@ export default function FeedList({
       )}
 
       {!feedError && !loading && posts.length === 0 && (
-        <EmptyState
-          icon={DynamicFeedOutlinedIcon}
-          title="Your feed is quiet"
-          description="When you or your friends share updates, they will show up here. Be the first to post something."
-          primaryLabel={onCreatePost ? "Create post" : undefined}
-          primaryOnClick={onCreatePost}
-          sx={{ width: "100%", py: 4 }}
-        />
+        <Card
+          sx={{
+            width: "100%",
+            borderRadius: 2.5,
+            boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+            border: "1px solid",
+            borderColor: "divider",
+            py: 2,
+          }}
+        >
+          <EmptyState
+            icon={DynamicFeedOutlinedIcon}
+            title="Your feed is quiet"
+            description="When you or your friends share updates, they will show up here. Be the first to post something."
+            primaryLabel={onCreatePost ? "Create post" : undefined}
+            primaryOnClick={onCreatePost}
+            sx={{ width: "100%", py: 3 }}
+          />
+        </Card>
       )}
 
       {posts.map((post, index) => {

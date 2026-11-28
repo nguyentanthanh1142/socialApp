@@ -8,7 +8,7 @@ export const AdminAuthProvider = ({ children }) => {
 
   return (
     <AdminAuthContext.Provider value={adminAuth}>
-      <Suspense fallback={<Spinner size="lg" label="Verifying access…" />}>
+      <Suspense fallback={<Spinner size="lg" label="Verifying access…" fullHeight />}>
         {children}
       </Suspense>
     </AdminAuthContext.Provider>

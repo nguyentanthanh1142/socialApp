@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useSocket } from "../../providers/SocketProvider";
+import { useSocket } from "@/providers/SocketProvider";
 
 export default function useSocketEvent(eventName, handler) {
   const { subscribe } = useSocket();

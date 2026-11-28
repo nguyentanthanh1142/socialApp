@@ -1,10 +1,18 @@
 import React from "react";
 import "./Spinner.css";
 
-const Spinner = ({ size = "md", label, fullPage = false, className = "" }) => {
+const Spinner = ({
+  size = "md",
+  label,
+  fullPage = false,
+  fullHeight = size === "lg",
+  className = "",
+  style,
+}) => {
   const overlayClass = [
     "spinner-overlay",
     fullPage ? "spinner-overlay--fullpage" : "",
+    fullHeight && !fullPage ? "spinner-overlay--fullheight" : "",
     className,
   ]
     .filter(Boolean)
@@ -15,7 +23,7 @@ const Spinner = ({ size = "md", label, fullPage = false, className = "" }) => {
     .join(" ");
 
   return (
-    <div className={overlayClass} role="status" aria-live="polite">
+    <div className={overlayClass} style={style} role="status" aria-live="polite">
       <div className={ringClass} aria-hidden="true" />
       {label && <span className="spinner-label">{label}</span>}
       {!label && <span className="sr-only">Loading…</span>}

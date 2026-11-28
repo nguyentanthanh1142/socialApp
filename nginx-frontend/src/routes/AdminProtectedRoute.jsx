@@ -8,7 +8,7 @@ const AdminProtectedRoute = () => {
   const { isAuthenticated, loading, error, refresh } = useContext(AdminAuthContext);
 
   if (loading) {
-    return <Spinner size="lg" label="Verifying access…" />;
+    return <Spinner size="lg" label="Verifying access…" fullHeight />;
   }
 
   if (error) {

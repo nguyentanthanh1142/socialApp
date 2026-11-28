@@ -12,7 +12,7 @@ import {
 import {
     getMyNotifications
 } from "../services/notificationService";
-import { formatRelativeTime } from "../../../utils/dateUtils";
+import { formatRelativeTime } from "@/utils/dateUtils";
 
 
 export default function FriendsRequestMenu({ anchorEl, open, onClose }) {
@@ -91,7 +91,7 @@ export default function FriendsRequestMenu({ anchorEl, open, onClose }) {
         setHasMore(false);
     }, [hasMore]);
 
-        return (
+    return (
         <Menu
             anchorEl={anchorEl}
             open={open}

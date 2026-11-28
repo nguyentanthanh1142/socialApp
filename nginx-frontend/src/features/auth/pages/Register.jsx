@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getToken } from "../../../storage/localStorageService";
-import { register } from "../../../features/auth/services/authenticationService";
+import { getToken } from "@/storage/localStorageService";
+import { register } from "../services/authenticationService";
 import RegisterForm from "../components/RegisterForm";
 
 export default function Register() {

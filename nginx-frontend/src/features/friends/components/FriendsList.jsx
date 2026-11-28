@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert, Box, Button, CircularProgress, Grid } from "@mui/material";
 import { getMyFriendsList } from "../services/friendService";
-import { isAuthenticated } from "../../../features/auth/services/authenticationService";
+import { isAuthenticated } from "@/features/auth/services/authenticationService";
 import FriendRequestCard from "./FriendRequestCard";
 
 function FriendsList() {

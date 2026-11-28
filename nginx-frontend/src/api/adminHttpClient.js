@@ -11,14 +11,12 @@ export const adminHttpClient = axios.create({
 });
 
 adminHttpClient.interceptors.response.use(
-  // Success interceptor: log request URL and status
   (response) => {
     const requestUrl = response?.config?.url || "";
     console.log(`[adminHttpClient] SUCCESS ${requestUrl} → ${response.status}`);
     return response;
   },
 
-  // Error interceptor: log request URL, status and error object
   (error) => {
     const status = error?.response?.status;
     const requestUrl = error?.config?.url || "";

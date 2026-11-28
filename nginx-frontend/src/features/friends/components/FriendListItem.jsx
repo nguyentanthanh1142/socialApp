@@ -1,1 +1,1 @@
-export { FriendListItem } from "../../../components/FriendListItem";
+export { FriendListItem } from "@/components/FriendListItem";

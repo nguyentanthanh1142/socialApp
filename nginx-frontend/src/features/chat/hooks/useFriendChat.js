@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useChat } from "../../../providers/ChatProvider";
-import useInfiniteScroll from "../../../shared/hooks/useInfiniteScroll";
-import { getListContactRelation } from "../../friends/services/friendService";
-import { getCurrentUserId } from "../../auth/services/authenticationService";
+import { useChat } from "@/providers/ChatProvider";
+import useInfiniteScroll from "@/shared/hooks/useInfiniteScroll";
+import { getListContactRelation } from "@/features/friends/services/friendService";
+import { getCurrentUserId } from "@/features/auth/services/authenticationService";
 
 const normalizeContact = (item) => {
   const currentUserId = getCurrentUserId();

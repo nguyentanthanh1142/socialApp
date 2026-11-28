@@ -12,11 +12,11 @@ import {
     blockUser,
     dismissSugestion,
 } from "../services/friendService";
-import { isAuthenticated, getCurrentUserId } from "../../auth/services/authenticationService";
-import Scene from "../../../components/Scene";
+import { isAuthenticated, getCurrentUserId } from "@/features/auth/services/authenticationService";
+import Scene from "@/components/Scene";
 import FriendSideMenu from "../components/FriendSideMenu";
 import FriendsContent from "../components/FriendsContent";
-import usePageTitle from "../../../hooks/usePageTitle";
+import usePageTitle from "@/hooks/usePageTitle";
 
 export default function Friends() {
     usePageTitle("Friends");

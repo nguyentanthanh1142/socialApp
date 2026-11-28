@@ -1,7 +1,17 @@
-import React from "react";
-import { Card, CardMedia, Typography, Box } from "@mui/material";
+import React, { useState, useRef } from "react";
+import {
+  Card,
+  CardMedia,
+  Typography,
+  Box,
+  Tooltip,
+  Popover,
+} from "@mui/material";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
+import { useNavigate } from "react-router-dom";
 import RelationActionButtons from "./RelationActionButtons";
+import AuthorHoverCard from "./AuthorHoverCard";
+import { getAvatarUrl } from "@/utils/avatarUtils"; // Chỉnh lại đường dẫn tương đối cho đúng với thư mục của bạn
 
 /**
  * Friend Request Card for incoming/outgoing friend requests
@@ -11,6 +21,10 @@ import RelationActionButtons from "./RelationActionButtons";
  * @param {Function} [props.onDelete] - Callback on request reject / cancel
  */
 export default function FriendRequestCard({ req, onConfirm, onDelete }) {
+  const navigate = useNavigate();
+  const [anchorEl, setAnchorEl] = useState(null);
+  const timeoutRef = useRef(null);
+
   if (!req) return null;
 
   const targetId = req.targetUserId || req.userId || req.participantsHash || req.id;
@@ -21,7 +35,11 @@ export default function FriendRequestCard({ req, onConfirm, onDelete }) {
     [req.firstname, req.lastname].filter(Boolean).join(" ") ||
     "User";
 
-  const avatar = req.avatarUrl || req.avatar || req.conversationAvatar || `https://i.pravatar.cc/300?u=${targetId}`;
+  const avatar = getAvatarUrl(
+    req.avatarUrl || req.avatar || req.conversationAvatar,
+    req.gender
+  );
+
   const isAccepted = req.status === "ACCEPTED" || req.status === "FRIENDS";
   const isSent = Boolean(req.isIssuer);
 
@@ -30,6 +48,33 @@ export default function FriendRequestCard({ req, onConfirm, onDelete }) {
     : isSent
       ? ["CANCEL_REQUEST"]
       : ["ACCEPT_REQUEST", "REJECT_REQUEST"];
+
+  const handleProfileClick = () => {
+    if (req.username || targetId) {
+      navigate(`/u/${req.username || targetId}`);
+    }
+  };
+
+  const handleMouseEnter = (event) => {
+    const currentTarget = event.currentTarget;
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    timeoutRef.current = setTimeout(() => {
+      setAnchorEl(currentTarget);
+    }, 350);
+  };
+
+  const handleMouseLeave = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+
+    timeoutRef.current = setTimeout(() => {
+      setAnchorEl(null);
+    }, 200);
+  };
+
+  const handleCardMouseEnter = () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  };
 
   return (
     <Card
@@ -43,6 +88,7 @@ export default function FriendRequestCard({ req, onConfirm, onDelete }) {
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
+        position: "relative",
         transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
         "&:hover": {
           transform: "translateY(-3px)",
@@ -50,7 +96,18 @@ export default function FriendRequestCard({ req, onConfirm, onDelete }) {
         },
       }}
     >
-      <Box sx={{ overflow: "hidden", aspectRatio: "1/1", bgcolor: "action.hover" }}>
+      <Box
+        onClick={handleProfileClick}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        sx={{
+          cursor: "pointer",
+          overflow: "hidden",
+          aspectRatio: "1/1",
+          bgcolor: "action.hover",
+          position: "relative",
+        }}
+      >
         <CardMedia
           component="img"
           image={avatar}
@@ -66,7 +123,19 @@ export default function FriendRequestCard({ req, onConfirm, onDelete }) {
       </Box>
 
       <Box sx={{ p: 1.75, display: "flex", flexDirection: "column", flex: 1, gap: 0.5 }}>
-        <Typography fontWeight={700} fontSize="0.95rem" noWrap>
+        <Typography
+          fontWeight={700}
+          fontSize="0.95rem"
+          noWrap
+          onClick={handleProfileClick}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          sx={{
+            cursor: "pointer",
+            width: "fit-content",
+            "&:hover": { color: "primary.main", textDecoration: "underline" },
+          }}
+        >
           {name}
         </Typography>
 
@@ -97,7 +166,7 @@ export default function FriendRequestCard({ req, onConfirm, onDelete }) {
             isIssuer={isSent}
             size="small"
             fullWidth
-            layout={availableActions.length > 1 ? "row" : "compact"}
+            layout={availableActions.length > 1 ? "column" : "compact"}
             onActionSuccess={(action) => {
               if (action === "ACCEPT_REQUEST") onConfirm?.(req);
               if (action === "REJECT_REQUEST" || action === "CANCEL_REQUEST") onDelete?.(targetId);
@@ -105,6 +174,26 @@ export default function FriendRequestCard({ req, onConfirm, onDelete }) {
           />
         </Box>
       </Box>
+
+      <Popover
+        open={Boolean(anchorEl)}
+        anchorEl={anchorEl}
+        onClose={() => setAnchorEl(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        disableRestoreFocus
+        disableScrollLock
+        sx={{ pointerEvents: "none" }}
+        slotProps={{
+          paper: {
+            sx: { pointerEvents: "auto", mt: 0.5 },
+            onMouseEnter: handleCardMouseEnter,
+            onMouseLeave: handleMouseLeave,
+          },
+        }}
+      >
+        <AuthorHoverCard userId={targetId} />
+      </Popover>
     </Card>
   );
 }

@@ -1,8 +1,8 @@
 import React, { useContext } from "react";
 import { Menu, MenuItem } from "@mui/material";
 import { useNavigate } from "react-router-dom";
-import { AuthContext } from "../../context/AuthContext";
-import { logOut } from "../../features/auth/services/authenticationService";
+import { AuthContext } from "@/context/AuthContext";
+import { logOut } from "@/features/auth/services/authenticationService";
 
 export default function ProfileMenu({ anchorEl, open, onClose }) {
   const navigate = useNavigate();

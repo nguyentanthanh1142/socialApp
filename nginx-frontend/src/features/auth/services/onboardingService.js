@@ -1,5 +1,5 @@
-import httpClient from "../../../api/httpClient";
-import { API } from "../../../configurations/configuration";
+import httpClient from "@/api/httpClient";
+import { API } from "@/configurations/configuration";
 
 export const completeOnboarding = (payload, signal) =>
     httpClient.put(API.COMPLETE_ONBOARDING, payload, { signal });

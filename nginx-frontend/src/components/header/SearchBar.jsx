@@ -17,8 +17,8 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import { useNavigate } from "react-router-dom";
-import { search } from "../../features/profile/services/userService";
-import { getAvatarUrl } from "../../utils/avatarUtils";
+import { search } from "@/features/profile/services/userService";
+import { getAvatarUrl } from "@/utils/avatarUtils";
 
 const SearchContainer = styled("div")(({ theme }) => ({
   position: "relative",
@@ -187,7 +187,7 @@ export default function SearchBar() {
               <List sx={{ p: 1 }}>
                 {results.map((user) => {
                   const fullName =
-                    [user.firstname, user.lastname].filter(Boolean).join(" ").trim() ||
+                    [user.firstName, user.lastName].filter(Boolean).join(" ").trim() ||
                     user.name ||
                     user.username;
                   const avatarSrc = getAvatarUrl(user.avatarUrl || user.avatar, user.gender);

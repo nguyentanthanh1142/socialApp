@@ -110,27 +110,29 @@ export default function FriendList() {
         )}
       </Box>
 
-      <Box
-        sx={{
-          position: "fixed",
-          bottom: 0,
-          right: 0,
-          display: "flex",
-          flexDirection: "row-reverse",
-          gap: 2,
-          p: 2,
-          zIndex: 1300,
-        }}
-      >
-        {openedChats.map((chat, index) => (
+      {/* Khung chat đang mở: sát đáy (bottom: 0), chừa chỗ bên phải cho minimize stack */}
+      {openedChats.map((chat, index) => {
+        const hasMinimized = minimizedChats && minimizedChats.length > 0;
+        const baseRight = hasMinimized ? 80 : 20;
+        const chatWidth = 320;
+        const chatGap = 16;
+        return (
           <Box
             key={chat.id}
             sx={{
               position: "fixed",
-              bottom: 70,
-              right: 20 + index * 340,
-              width: 320,
+              bottom: 0,
+              right: {
+                xs: 8,
+                sm: baseRight + index * (chatWidth + chatGap),
+              },
+              width: {
+                xs: "calc(100vw - 16px)",
+                sm: chatWidth,
+              },
+              maxWidth: 340,
               zIndex: 1300,
+              transition: "right 0.25s cubic-bezier(0.4, 0, 0.2, 1), bottom 0.25s ease",
             }}
           >
             <ChatBox
@@ -139,8 +141,8 @@ export default function FriendList() {
               onMinimize={() => handleMinimize(chat)}
             />
           </Box>
-        ))}
-      </Box>
+        );
+      })}
 
       <MinimizedChatList
         minimizedChats={minimizedChats}

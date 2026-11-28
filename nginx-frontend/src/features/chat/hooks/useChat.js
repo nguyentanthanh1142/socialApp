@@ -1,1 +1,1 @@
-export { useChat } from "../../../providers/ChatProvider";
+export { useChat } from "@/providers/ChatProvider";

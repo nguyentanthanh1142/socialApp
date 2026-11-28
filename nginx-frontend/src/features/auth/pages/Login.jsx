@@ -4,9 +4,9 @@ import {
   isFirstLoginFromStorage,
   isAuthenticated as checkIsAuthenticated,
 } from "../services/authenticationService";
-import { OAuthConfig } from "../../../configurations/configuration";
-import { useSocket } from "../../../providers/SocketProvider";
-import { AuthContext } from "../../../context/AuthContext";
+import { OAuthConfig } from "@/configurations/configuration";
+import { useSocket } from "@/providers/SocketProvider";
+import { AuthContext } from "@/context/AuthContext";
 import LoginForm from "../components/LoginForm";
 
 export default function Login() {
@@ -85,9 +85,8 @@ export default function Login() {
       }
       navigate(isFirstLoginFromStorage() ? "/onboarding" : "/", { replace: true });
     } catch (error) {
-      const errorResponse = error.response?.data || {
-        message: "Login failed. Please check your network connection.",
-      };
+      const errorResponse = error.response?.data || {};
+      const status = error.response?.status;
 
       if (errorResponse.code === 1012) {
         const email = errorResponse.email || username;
@@ -97,8 +96,13 @@ export default function Login() {
         setTimeout(() => {
           navigate("/verify-email-sent", { state: { email } });
         }, 1500);
+      } else if (errorResponse.code === 10100 || errorResponse.message === "Unauthenticated" || status === 401) {
+        setSnackBarMessage("Invalid username or password.");
+        setSeverity("error");
+        setSnackBarOpen(true);
       } else {
-        setSnackBarMessage(errorResponse.message || "Invalid username or password.");
+        const defaultMsg = error.message || "Login failed. Please check your network connection.";
+        setSnackBarMessage(errorResponse.message || defaultMsg);
         setSeverity("error");
         setSnackBarOpen(true);
       }

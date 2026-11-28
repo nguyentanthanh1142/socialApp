@@ -1,6 +1,6 @@
-import httpClient from "../../../api/httpClient";
-import { API } from "../../../configurations/configuration";
-import { getMockFeedByCheckpoint } from "../../../shared/mockData";
+import httpClient from "@/api/httpClient";
+import { API } from "@/configurations/configuration";
+import { getMockFeedByCheckpoint } from "@/shared/mockData";
 
 const USE_MOCK = window._env_?.REACT_APP_USE_MOCK === "true";
 

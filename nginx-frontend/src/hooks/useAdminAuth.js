@@ -4,7 +4,7 @@ import {
   adminLogIn,
   adminLogOut,
   isAdminAuthenticated,
-} from "../services/admin/adminAuthService";
+} from "../features/admin/services/adminAuthService";
 
 export const useAdminAuth = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);

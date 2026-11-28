@@ -10,7 +10,7 @@ import {
   Button,
 } from "@mui/material";
 import { getMyNotifications } from "../services/notificationService";
-import { formatRelativeTime } from "../../../utils/dateUtils";
+import { formatRelativeTime } from "@/utils/dateUtils";
 
 export default function NotificationMenu({ anchorEl, open, onClose }) {
   const [notifications, setNotifications] = useState([]);

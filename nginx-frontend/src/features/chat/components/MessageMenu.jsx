@@ -11,9 +11,9 @@ import {
   Badge,
 } from "@mui/material";
 import { useFriendChat } from "../hooks/useFriendChat";
-import { getCurrentUserId } from "../../auth/services/authenticationService";
-import { getAvatarUrl } from "../../../utils/avatarUtils";
-import { formatRelativeTime } from "../../../utils/dateUtils";
+import { getCurrentUserId } from "@/features/auth/services/authenticationService";
+import { getAvatarUrl } from "@/utils/avatarUtils";
+import { formatRelativeTime } from "@/utils/dateUtils";
 
 export default function MessageMenu({ anchorEl, open, onClose }) {
   const {

@@ -10,7 +10,7 @@ import {
   Stack,
 } from "@mui/material";
 import SendIcon from "@mui/icons-material/Send";
-import { formatLocaleDateTime } from "../../../utils/dateUtils";
+import { formatLocaleDateTime } from "@/utils/dateUtils";
 
 export default function ChatWindow({
   selectedConversation,

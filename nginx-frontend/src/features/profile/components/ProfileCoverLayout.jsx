@@ -1,6 +1,6 @@
 import React from "react";
 import { Box, Avatar, Typography } from "@mui/material";
-import { getAvatarUrl } from "../../../utils/avatarUtils";
+import { getAvatarUrl } from "@/utils/avatarUtils";
 
 /**
  * Facebook-style cover + overlapping avatar shell for profile pages.
@@ -13,16 +13,24 @@ export default function ProfileCoverLayout({
   subtitle,
   actions,
   avatarSlot,
+  coverActionSlot,
 }) {
+  const hasCover = Boolean(
+    coverUrl &&
+    typeof coverUrl === "string" &&
+    coverUrl.trim() !== "" &&
+    coverUrl !== "null" &&
+    coverUrl !== "undefined"
+  );
+
   return (
     <Box
       sx={{
         borderRadius: { xs: 0, sm: 3 },
         overflow: "hidden",
         bgcolor: "background.paper",
-        boxShadow: { xs: 0, sm: "0 1px 2px rgba(0,0,0,0.08)" },
-        border: { xs: "none", sm: "1px solid" },
-        borderColor: "divider",
+        boxShadow: { xs: "none", sm: "0 1px 2px rgba(0,0,0,0.1)" },
+        border: "none",
         mb: 3,
       }}
     >
@@ -30,14 +38,28 @@ export default function ProfileCoverLayout({
         sx={{
           width: "100%",
           height: { xs: 200, sm: 280, md: 320 },
-          backgroundColor: "#1877f2",
-          backgroundImage: coverUrl
+          backgroundColor: "#7c828c",
+          backgroundImage: hasCover
             ? `url(${coverUrl})`
-            : "linear-gradient(135deg, #1877f2 0%, #42b0ff 100%)",
+            : "linear-gradient(180deg, #7c828c 0%, #afb4bc 50%, #e4e7eb 100%)",
           backgroundSize: "cover",
           backgroundPosition: "center",
+          position: "relative",
         }}
-      />
+      >
+        {coverActionSlot && (
+          <Box
+            sx={{
+              position: "absolute",
+              bottom: { xs: 12, sm: 16 },
+              right: { xs: 12, sm: 16 },
+              zIndex: 2,
+            }}
+          >
+            {coverActionSlot}
+          </Box>
+        )}
+      </Box>
 
       <Box
         sx={{
@@ -83,7 +105,7 @@ export default function ProfileCoverLayout({
                     border: "4px solid",
                     borderColor: "background.paper",
                     boxShadow: 2,
-                    bgcolor: "primary.main",
+                    bgcolor: "action.hover",
                     fontSize: { xs: 40, md: 52 },
                   }}
                 >

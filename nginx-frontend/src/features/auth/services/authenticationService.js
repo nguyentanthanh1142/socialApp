@@ -6,9 +6,9 @@ import {
   setFirstLogin,
   getFirstLogin,
   removeFirstLogin,
-} from "../../../storage/localStorageService";
-import httpClient, { axiosPublicClient } from "../../../api/httpClient";
-import { API } from "../../../configurations/configuration";
+} from "@/storage/localStorageService";
+import httpClient, { axiosPublicClient } from "@/api/httpClient";
+import { API } from "@/configurations/configuration";
 import { jwtDecode } from "jwt-decode";
 
 export const logIn = async (username, password) => {

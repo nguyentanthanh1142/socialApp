@@ -1,5 +1,5 @@
 // src/components/header/Header.jsx
-import * as React from "react";
+import React, { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Badge from "@mui/material/Badge";
@@ -12,14 +12,15 @@ import LightModeIcon from "@mui/icons-material/LightMode";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import Tooltip from "@mui/material/Tooltip";
 
-import NotificationMenu from "../../features/notifications/components/NotificationMenu";
-import MessageMenu from "../../features/chat/components/MessageMenu";
+import NotificationMenu from "@/features/notifications/components/NotificationMenu";
+import MessageMenu from "@/features/chat/components/MessageMenu";
 import SearchBar from "./SearchBar";
 import ProfileMenu from "./ProfileMenu";
 import MobileMenu from "./MobileMenu";
-import { useUser } from "../../providers/UserProvider";
-import { useColorMode } from "../../context/ColorModeContext";
-import { getAvatarUrl } from "../../utils/avatarUtils";
+import { useUser } from "@/providers/UserProvider";
+import { useColorMode } from "@/context/ColorModeContext";
+import { getAvatarUrl } from "@/utils/avatarUtils";
+import { getUnreadNotificationCount, readAllNotification } from "@/features/notifications/services/notificationService"; // <-- Import service lấy số lượng chưa đọc
 
 export default function Header() {
   const [profileAnchor, setProfileAnchor] = React.useState(null);
@@ -27,15 +28,40 @@ export default function Header() {
   const [notificationAnchorEl, setNotificationAnchorEl] = React.useState(null);
   const [messageAnchorEl, setMessageAnchorEl] = React.useState(null);
 
+  const [unreadCount, setUnreadCount] = useState(0);
+
   const { currentUser } = useUser();
   const { mode, toggleColorMode } = useColorMode();
 
-  const handleNotificationOpen = (event) => {
+  useEffect(() => {
+    fetchUnreadCount();
+  }, []);
+
+  const fetchUnreadCount = async () => {
+    try {
+      const res = await getUnreadNotificationCount();
+      setUnreadCount(res?.data?.result || 0);
+    } catch (err) {
+      console.error("Failed to load unread notification count", err);
+    }
+  };
+
+  const handleNotificationOpen = async (event) => {
     setNotificationAnchorEl(event.currentTarget);
+
+    if (unreadCount > 0) {
+      try {
+        await readAllNotification();
+        setUnreadCount(0);
+      } catch (err) {
+        console.error("Failed to mark notifications as read", err);
+      }
+    }
   };
 
   const handleNotificationClose = () => {
     setNotificationAnchorEl(null);
+    setUnreadCount(0);
   };
 
   const handleMessageOpen = (event) => {
@@ -71,9 +97,7 @@ export default function Header() {
       <SearchBar />
       <Box sx={{ flexGrow: 1 }} />
 
-      {/* ── Desktop action buttons ─────────────────────────────────────── */}
       <Box sx={{ display: { xs: "none", md: "flex" }, alignItems: "center" }}>
-        {/* Dark / Light mode toggle */}
         <Tooltip title={mode === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}>
           <IconButton
             id="header-theme-toggle"
@@ -95,16 +119,18 @@ export default function Header() {
             <MailIcon />
           </Badge>
         </IconButton>
+
         <IconButton
           size="large"
           aria-label="notifications"
           color="inherit"
           onClick={handleNotificationOpen}
         >
-          <Badge color="error">
+          <Badge badgeContent={unreadCount} color="error">
             <NotificationsIcon />
           </Badge>
         </IconButton>
+
         <IconButton
           size="small"
           edge="end"
@@ -116,7 +142,7 @@ export default function Header() {
         >
           {currentUser?.avatarUrl || currentUser?.gender ? (
             <Avatar
-              src={getAvatarUrl(currentUser.avatarUrl , currentUser.gender)}
+              src={getAvatarUrl(currentUser.avatarUrl, currentUser.gender)}
               alt={currentUser.name}
               sx={{ width: 34, height: 34 }}
             />
@@ -129,7 +155,6 @@ export default function Header() {
         </IconButton>
       </Box>
 
-      {/* ── Mobile "more" button ───────────────────────────────────────── */}
       <Box sx={{ display: { xs: "flex", md: "none" } }}>
         <IconButton
           size="large"

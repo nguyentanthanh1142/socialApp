@@ -8,23 +8,12 @@ export const AuthProvider = ({ children }) => {
 
   // Hiển thị Spinner toàn ứng dụng trong lúc gọi check-auth xác minh phiên
   if (auth.loading) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "100vh",
-        }}
-      >
-        <Spinner size="lg" label="Checking session..." />
-      </div>
-    );
+    return <Spinner size="lg" label="Checking session..." fullHeight />;
   }
 
   return (
     <AuthContext.Provider value={auth}>
-      <Suspense fallback={<Spinner size="lg" label="Loading…" />}>
+      <Suspense fallback={<Spinner size="lg" label="Loading…" fullHeight />}>
         {children}
       </Suspense>
     </AuthContext.Provider>

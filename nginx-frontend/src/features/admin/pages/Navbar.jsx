@@ -2,7 +2,7 @@ import React from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import { Logout as LogoutIcon } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import { adminLogOut } from '../../../services/admin/adminAuthService'; 
+import { adminLogOut } from '../services/adminAuthService'; 
 
 const Navbar = ({ pageTitle = "Dashboard", adminName = "admin", onLogout }) => {
   const navigate = useNavigate();

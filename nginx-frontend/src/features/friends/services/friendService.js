@@ -1,6 +1,6 @@
-import httpClient from "../../../api/httpClient";
-import { API } from "../../../configurations/configuration";
-import { getCurrentUserId } from "../../auth/services/authenticationService";
+import httpClient from "@/api/httpClient";
+import { API } from "@/configurations/configuration";
+import { getCurrentUserId } from "@/features/auth/services/authenticationService";
 
 export function buildParticipantsHash(targetUserId) {
     const currentUserId = getCurrentUserId();
@@ -33,10 +33,10 @@ export const sendFriendsRequest = async (friendId) =>
     }));
 
 export const acceptFriend = async (relationId) =>
-    executeApi("acceptFriend", () => httpClient.put(`${API.ACCEPT_FRIENDS}/${relationId}`, {}));
+    executeApi("acceptFriend", () => httpClient.put(typeof API.ACCEPT_FRIENDS === "function" ? API.ACCEPT_FRIENDS(relationId) : `${API.ACCEPT_FRIENDS}/${relationId}`, {}));
 
 export const deleteFriendRequest = async (id) =>
-    executeApi("deleteFriendRequest", () => httpClient.delete(`${API.MY_FRIEND_REQUESTS}/${id}`));
+    executeApi("deleteFriendRequest", () => httpClient.put(typeof API.REFUSE_FRIEND === "function" ? API.REFUSE_FRIEND(id) : `${API.REFUSE_FRIEND}/${id}`, {}));
 
 export const getListContactRelation = async ({ page = 0, size = 10 }) =>
     executeApi("getListContactRelation", () => httpClient.get(`${API.GET_LIST_CONTACT_RELATION}?page=${page}&size=${size}`));
@@ -50,28 +50,22 @@ export const sendBatchFriendRequests = async (friendIds) =>
 export const getRelationshipStatus = async (targetUserId) =>
     executeApi("getRelationshipStatus", () => httpClient.get(API.RELATION_STATUS(targetUserId)));
 
-export const acceptFriendByTarget = async (targetUserId) => {
-    const hash = buildParticipantsHash(targetUserId);
-    return executeApi("acceptFriendByTarget", () => httpClient.put(`${API.ACCEPT_FRIENDS}/${hash}`, {}));
-};
+export const acceptFriendByTarget = async (targetUserId) =>
+    executeApi("acceptFriendByTarget", () => httpClient.put(typeof API.ACCEPT_FRIENDS === "function" ? API.ACCEPT_FRIENDS(targetUserId) : `${API.ACCEPT_FRIENDS}/${targetUserId}`, {}));
 
-export const rejectFriendByTarget = async (targetUserId) => {
-    const hash = buildParticipantsHash(targetUserId);
-    return executeApi("rejectFriendByTarget", () => httpClient.put(`${API.REFUSE_FRIEND}/${hash}`, {}));
-};
+export const rejectFriendByTarget = async (targetUserId) =>
+    executeApi("rejectFriendByTarget", () => httpClient.put(typeof API.REFUSE_FRIEND === "function" ? API.REFUSE_FRIEND(targetUserId) : `${API.REFUSE_FRIEND}/${targetUserId}`, {}));
 
 export const cancelFriendRequestByTarget = async (targetUserId) =>
-    executeApi("cancelFriendRequestByTarget", () => httpClient.put(API.CANCEL_FRIEND_REQUEST(targetUserId), {}));
+    executeApi("cancelFriendRequestByTarget", () => httpClient.post(API.CANCEL_FRIEND_REQUEST(targetUserId)));
 
 export const unfriendUser = async (targetUserId) =>
-    executeApi("unfriendUser", () => httpClient.put(API.UNFRIEND_USER(targetUserId), {}));
+    executeApi("unfriendUser", () => httpClient.post(API.UNFRIEND_USER(targetUserId)));
 
 export const blockUser = async (targetUserId) =>
-    executeApi("blockUser", () => httpClient.post(API.BLOCK_USER, {
-        participantIds: [targetUserId],
-    }));
+    executeApi("blockUser", () => httpClient.post(typeof API.BLOCK_USER === "function" ? API.BLOCK_USER(targetUserId) : `${API.BLOCK_USER}/${targetUserId}`));
 
 export const unblockUser = async (targetUserId) =>
-    executeApi("unblockUser", () => httpClient.put(API.UNBLOCK_USER(targetUserId), {}));
+    executeApi("unblockUser", () => httpClient.post(API.UNBLOCK_USER(targetUserId)));
 
 export const dismissSugestion = async (targetUserId) => executeApi("dismissSugestion", () => httpClient.delete(API.DISMISS_SUGGESTION(targetUserId)));

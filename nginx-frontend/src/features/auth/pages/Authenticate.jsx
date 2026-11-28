@@ -1,11 +1,11 @@
 // src/features/auth/pages/Authenticate.jsx
 import { useNavigate } from "react-router-dom";
 import { useContext, useEffect, useState, useRef } from "react";
-import { setToken } from "../../../storage/localStorageService";
+import { setToken } from "@/storage/localStorageService";
 import { Box, CircularProgress, Typography, Snackbar, Alert } from "@mui/material";
 import { outbound } from "../services/authenticationService";
-import { useSocket } from "../../../providers/SocketProvider";
-import { AuthContext } from "../../../context/AuthContext";
+import { useSocket } from "@/providers/SocketProvider";
+import { AuthContext } from "@/context/AuthContext";
 
 export default function Authenticate() {
     const navigate = useNavigate();

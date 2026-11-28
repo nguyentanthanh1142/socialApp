@@ -9,7 +9,7 @@ export default function PublicRoute() {
 
     // 1. Chờ khôi phục session/token
     if (loading) {
-        return <Spinner size="lg" label="Checking status..." />;
+        return <Spinner size="lg" label="Checking status..." fullHeight />;
     }
 
     // 2. Nếu đã đăng nhập -> Kiểm tra xem có cần Onboarding không

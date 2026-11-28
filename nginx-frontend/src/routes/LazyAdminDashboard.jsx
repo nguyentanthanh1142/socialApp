@@ -1,7 +1,7 @@
 import React from "react";
 
 const LazyAdminDashboard = React.lazy(() =>
-  import("../pages/admin/Dashboard")
+  import("../features/admin/pages/Dashboard")
 );
 
 export default LazyAdminDashboard;

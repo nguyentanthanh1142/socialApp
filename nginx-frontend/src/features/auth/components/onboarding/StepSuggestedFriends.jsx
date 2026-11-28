@@ -1,27 +1,22 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
     Box,
     Button,
     Typography,
     Avatar,
     Fade,
-    Grid,
     Card,
     CardContent,
     Skeleton,
-    Popover,
 } from "@mui/material";
-import { getFriendsSuggestion, sendBatchFriendRequests } from "../../../friends/services/friendService";
-import { getAvatarUrl } from "../../../../utils/avatarUtils";
+import { getFriendsSuggestion, sendBatchFriendRequests } from "@/features/friends/services/friendService";
+import { getAvatarUrl } from "@/utils/avatarUtils";
 
 export default function StepSuggestedFriends({ onSkip, onNext, onGetNextHandler }) {
     const [suggestions, setSuggestions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedIds, setSelectedIds] = useState(new Set());
     const [error, setError] = useState(null);
-    const [anchorEl, setAnchorEl] = useState(null);
-    const [hoveredUser, setHoveredUser] = useState(null);
-    const popoverCloseTimeout = useRef(null);
     const abortRef = useRef(null);
 
     useEffect(() => {
@@ -47,6 +42,7 @@ export default function StepSuggestedFriends({ onSkip, onNext, onGetNextHandler 
     }, []);
 
     const handleToggleFriend = (userId) => {
+        if (!userId) return;
         setSelectedIds((prev) => {
             const next = new Set(prev);
             if (next.has(userId)) {
@@ -56,36 +52,6 @@ export default function StepSuggestedFriends({ onSkip, onNext, onGetNextHandler 
             }
             return next;
         });
-    };
-
-    const handleCardMouseEnter = (event, user) => {
-        if (popoverCloseTimeout.current) {
-            clearTimeout(popoverCloseTimeout.current);
-            popoverCloseTimeout.current = null;
-        }
-        setAnchorEl(event.currentTarget);
-        setHoveredUser(user);
-    };
-
-    const handleCardMouseLeave = () => {
-        popoverCloseTimeout.current = setTimeout(() => {
-            setAnchorEl(null);
-            setHoveredUser(null);
-        }, 200);
-    };
-
-    const handlePopoverMouseEnter = () => {
-        if (popoverCloseTimeout.current) {
-            clearTimeout(popoverCloseTimeout.current);
-            popoverCloseTimeout.current = null;
-        }
-    };
-
-    const handlePopoverMouseLeave = () => {
-        popoverCloseTimeout.current = setTimeout(() => {
-            setAnchorEl(null);
-            setHoveredUser(null);
-        }, 200);
     };
 
     const handleNext = async () => {
@@ -201,126 +167,85 @@ export default function StepSuggestedFriends({ onSkip, onNext, onGetNextHandler 
                             gap: 1.5,
                         }}
                     >
-                        {suggestions.map((user, index) => (
-                            <Card
-                                key={user.userId || user.id || index}
-                                variant="outlined"
-                                onMouseEnter={(e) => handleCardMouseEnter(e, user)}
-                                onMouseLeave={handleCardMouseLeave}
-                                sx={{
-                                    height: "100%",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    justifyContent: "space-between",
-                                    bgcolor: "background.paper",
-                                    borderColor: "divider",
-                                    borderRadius: "12px",
-                                    transition: "all 0.2s ease",
-                                    "&:hover": {
-                                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                                        borderColor: "primary.light",
-                                    },
-                                }}
-                            >
-                                <CardContent sx={{ textAlign: "center", p: 2, "&:last-child": { pb: 2 } }}>
-                                    <Avatar
-                                        src={getAvatarUrl(user.avatarUrl, user.gender) || undefined}
-                                        sx={{
-                                            width: 56,
-                                            height: 56,
-                                            mx: "auto",
-                                            mb: 1.5,
-                                            bgcolor: "primary.main",
-                                            fontSize: "1.2rem",
-                                        }}
-                                    >
-                                        {!user.avatarUrl && !user.gender && (user.fullName?.[0]?.toUpperCase() || "?")}
-                                    </Avatar>
-                                    <Typography
-                                        variant="body2"
-                                        fontWeight={600}
-                                        fontSize="0.9rem"
-                                        noWrap
-                                        sx={{
-                                            mb: 0.5,
-                                            overflow: "hidden",
-                                            textOverflow: "ellipsis",
-                                        }}
-                                    >
-                                        {user.fullName || "Unknown"}
-                                    </Typography>
-                                    <Typography
-                                        variant="caption"
-                                        fontSize="0.75rem"
-                                        color="text.secondary"
-                                        sx={{ display: "block", mb: 1.5 }}
-                                    >
-                                        Suggested for you
-                                    </Typography>
-                                    <Button
-                                        variant={selectedIds.has(user.id) ? "outlined" : "contained"}
-                                        size="small"
-                                        fullWidth
-                                        onClick={() => handleToggleFriend(user.id)}
-                                        sx={{
-                                            textTransform: "none",
-                                            borderRadius: "8px",
-                                            fontWeight: 600,
-                                            fontSize: "0.8rem",
-                                            boxShadow: "none",
-                                        }}
-                                    >
-                                        {selectedIds.has(user.id) ? "Request sent" : "Add Friend"}
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        ))}
-                    </Box>
-                    <Popover
-                        open={Boolean(anchorEl)}
-                        anchorEl={anchorEl}
-                        onClose={() => { setAnchorEl(null); setHoveredUser(null); }}
-                        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                        transformOrigin={{ vertical: 'top', horizontal: 'center' }}
-                        PaperProps={{
-                            sx: { p: 2, pointerEvents: 'auto' },
-                            onMouseEnter: handlePopoverMouseEnter,
-                            onMouseLeave: handlePopoverMouseLeave,
-                        }}
-                    >
-                        {hoveredUser && (
-                            <>
-                                <Avatar
-                                    src={getAvatarUrl(hoveredUser.avatarUrl, hoveredUser.gender) || undefined}
+                        {suggestions.map((user, index) => {
+                            const userId = user.userId || user.id;
+                            const isSelected = Boolean(userId && selectedIds.has(userId));
+
+                            return (
+                                <Card
+                                    key={userId || index}
+                                    variant="outlined"
                                     sx={{
-                                        width: 80,
-                                        height: 80,
-                                        mb: 1.5,
-                                        mx: 'auto',
-                                        border: 2,
-                                        borderColor: 'divider',
+                                        height: "100%",
+                                        display: "flex",
+                                        flexDirection: "column",
+                                        justifyContent: "space-between",
+                                        bgcolor: "background.paper",
+                                        borderColor: isSelected ? "primary.main" : "divider",
+                                        borderRadius: "12px",
+                                        transition: "all 0.2s ease",
+                                        "&:hover": {
+                                            boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                                            borderColor: "primary.light",
+                                        },
                                     }}
                                 >
-                                    {!hoveredUser.avatarUrl && !hoveredUser.gender && (hoveredUser.fullName?.[0]?.toUpperCase() || '?')}
-                                </Avatar>
-                                <Typography variant="subtitle1" fontWeight={600} sx={{ textAlign: 'center', mb: 0.5 }}>
-                                    {hoveredUser.fullName || 'Unknown'}
-                                </Typography>
-                                <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 1 }}>
-                                    {hoveredUser.mutualFriendsCount ? `${hoveredUser.mutualFriendsCount} bạn chung` : 'Gợi ý cho bạn'}
-                                </Typography>
-                                <Button
-                                    variant={selectedIds.has(hoveredUser.id) ? "outlined" : "contained"}
-                                    size="small"
-                                    fullWidth
-                                    onClick={(e) => { e.stopPropagation(); handleToggleFriend(hoveredUser.id); }}
-                                    sx={{ textTransform: 'none' }}
-                                >
-                                    {selectedIds.has(hoveredUser.id) ? 'Request sent' : 'Add Friend'}
-                                </Button>
-                            </>
-                        )}
-                    </Popover>
+                                    <CardContent sx={{ textAlign: "center", p: 2, "&:last-child": { pb: 2 } }}>
+                                        <Avatar
+                                            src={getAvatarUrl(user.avatarUrl, user.gender) || undefined}
+                                            sx={{
+                                                width: 56,
+                                                height: 56,
+                                                mx: "auto",
+                                                mb: 1.5,
+                                                bgcolor: "cover.main",
+                                                fontSize: "1.2rem",
+                                            }}
+                                        >
+                                            {!user.avatarUrl && !user.gender && (user.fullName?.[0]?.toUpperCase() || "?")}
+                                        </Avatar>
+                                        <Typography
+                                            variant="body2"
+                                            fontWeight={600}
+                                            fontSize="0.9rem"
+                                            noWrap
+                                            sx={{
+                                                mb: 0.5,
+                                                overflow: "hidden",
+                                                textOverflow: "ellipsis",
+                                            }}
+                                        >
+                                            {user.fullName || "Unknown"}
+                                        </Typography>
+                                        <Typography
+                                            variant="caption"
+                                            fontSize="0.75rem"
+                                            color="text.secondary"
+                                            sx={{ display: "block", mb: 1.5 }}
+                                        >
+                                            Suggested for you
+                                        </Typography>
+                                        <Button
+                                            variant={isSelected ? "outlined" : "contained"}
+                                            size="small"
+                                            fullWidth
+                                            disabled={!userId}
+                                            onClick={() => handleToggleFriend(userId)}
+                                            sx={{
+                                                textTransform: "none",
+                                                borderRadius: "8px",
+                                                fontWeight: 600,
+                                                fontSize: "0.8rem",
+                                                boxShadow: "none",
+                                            }}
+                                        >
+                                            {isSelected ? "Request sent" : "Add Friend"}
+                                        </Button>
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
+                    </Box>
                 </Box>
             </Box>
         </Fade>

@@ -2,12 +2,21 @@ import React from "react";
 import { Button } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import { useNavigate } from "react-router-dom";
-import { useUser } from "../../../providers/UserProvider";
+import { useUser } from "@/providers/UserProvider";
 import ProfileCoverLayout from "./ProfileCoverLayout";
 import ProfileRelationActions from "./ProfileRelationActions";
-import { getAvatarUrl } from "../../../utils/avatarUtils";
+import ProfileAvatarSlot from "./ProfileAvatarSlot";
+import ProfileCoverActionButton from "./ProfileCoverActionButton";
+import { getAvatarUrl } from "@/utils/avatarUtils";
 
-export default function ProfileHeader({ user }) {
+export default function ProfileHeader({
+  user,
+  onAvatarClick,
+  onCoverClick,
+  uploading,
+  uploadingCover,
+  onEditProfileClick,
+}) {
   const navigate = useNavigate();
   const { currentUser } = useUser();
 
@@ -38,12 +47,31 @@ export default function ProfileHeader({ user }) {
       gender={user?.gender}
       displayName={displayName}
       subtitle={subtitle}
+      coverActionSlot={
+        isMe && onCoverClick ? (
+          <ProfileCoverActionButton
+            uploadingCover={uploadingCover}
+            onCoverClick={onCoverClick}
+          />
+        ) : null
+      }
+      avatarSlot={
+        isMe && onAvatarClick ? (
+          <ProfileAvatarSlot
+            avatarUrl={getAvatarUrl(user?.avatarUrl || user?.avatar, user?.gender)}
+            firstName={user?.firstName || user?.firstname}
+            lastName={user?.lastName || user?.lastname}
+            uploading={uploading}
+            onAvatarClick={onAvatarClick}
+          />
+        ) : null
+      }
       actions={
         isMe ? (
           <Button
             variant="contained"
             startIcon={<EditIcon />}
-            onClick={() => navigate("/profile")}
+            onClick={onEditProfileClick || (() => navigate("/profile"))}
             sx={{ borderRadius: 2, textTransform: "none", fontWeight: 600, px: 2.5 }}
           >
             Edit Profile

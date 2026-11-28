@@ -7,12 +7,13 @@ import {
     CircularProgress,
     TextField,
     Fade,
+    MenuItem,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
-import { getAvatarUrl } from "../../../../utils/avatarUtils";
+import { getAvatarUrl } from "@/utils/avatarUtils";
 
 export default function StepProfileSetup({ values, onChange, errors, onAvatarUpload, uploadingAvatar }) {
     const fileInputRef = useRef(null);
@@ -40,6 +41,8 @@ export default function StepProfileSetup({ values, onChange, errors, onAvatarUpl
         }
     };
 
+    const currentAvatarSrc = getAvatarUrl(values.avatarUrl, values.gender);
+
     return (
         <Fade in>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 1 }}>
@@ -52,18 +55,19 @@ export default function StepProfileSetup({ values, onChange, errors, onAvatarUpl
                     <Tooltip title="Click to change avatar">
                         <Box sx={{ position: "relative" }}>
                             <Avatar
-                                src={getAvatarUrl(values.avatarUrl, values.gender) || undefined}
+                                src={currentAvatarSrc}
                                 sx={{
                                     width: 100,
                                     height: 100,
                                     fontSize: 40,
-                                    bgcolor: "primary.main",
+                                    bgcolor: "action.hover", // Thay primary.main bằng xám nhẹ
                                     cursor: "pointer",
                                     "&:hover": { opacity: 0.9 },
                                 }}
                                 onClick={handleAvatarClick}
                             >
-                                {!values.avatarUrl && !values.gender && ((values.firstName?.[0] || values.lastName?.[0])?.toUpperCase() || "?")}
+                                {/* Fallback chữ cái đầu nếu không có bất kỳ ảnh nào */}
+                                {!values.avatarUrl && ((values.firstName?.[0] || values.lastName?.[0])?.toUpperCase() || "?")}
                             </Avatar>
 
                             <Box
@@ -133,6 +137,7 @@ export default function StepProfileSetup({ values, onChange, errors, onAvatarUpl
                         inputProps={{ maxLength: 50 }}
                     />
                 </Box>
+
                 <TextField
                     id="onboarding-phone"
                     label="Phone Number (optional)"
@@ -144,6 +149,7 @@ export default function StepProfileSetup({ values, onChange, errors, onAvatarUpl
                     inputProps={{ maxLength: 20 }}
                     placeholder="e.g. 0912 345 678"
                 />
+
                 <TextField
                     id="onboarding-bio"
                     label="Bio (optional)"
@@ -155,6 +161,7 @@ export default function StepProfileSetup({ values, onChange, errors, onAvatarUpl
                     helperText="Tell us about yourself"
                     inputProps={{ maxLength: 500 }}
                 />
+
                 <Box sx={{ display: "flex", gap: 2 }}>
                     <TextField
                         id="onboarding-city"
@@ -173,6 +180,7 @@ export default function StepProfileSetup({ values, onChange, errors, onAvatarUpl
                         inputProps={{ maxLength: 100 }}
                     />
                 </Box>
+
                 <TextField
                     id="onboarding-country"
                     label="Country (optional)"
@@ -181,14 +189,33 @@ export default function StepProfileSetup({ values, onChange, errors, onAvatarUpl
                     onChange={(e) => onChange("country", e.target.value)}
                     inputProps={{ maxLength: 100 }}
                 />
-                <LocalizationProvider dateAdapter={AdapterDayjs}>
-                    <DatePicker
-                        label="Birthday (optional)"
-                        value={values.birthday}
-                        onChange={(newValue) => onChange("birthday", newValue)}
-                        slotProps={{ textField: { fullWidth: true, size: "small" } }}
-                    />
-                </LocalizationProvider>
+
+                <Box sx={{ display: "flex", gap: 2, mt: 1 }}>
+                    {/* Gender selector */}
+                    <TextField
+                        id="onboarding-gender"
+                        label="Gender (optional)"
+                        select
+                        fullWidth
+                        value={values.gender ?? ''}
+                        onChange={(e) => onChange("gender", Number(e.target.value))}
+                        size="small"
+                    >
+                        <MenuItem value={1}>Male</MenuItem>
+                        <MenuItem value={2}>Female</MenuItem>
+                        <MenuItem value={3}>Other</MenuItem>
+                    </TextField>
+
+                    {/* Birthday picker */}
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <DatePicker
+                            label="Birthday (optional)"
+                            value={values.birthday}
+                            onChange={(newValue) => onChange("birthday", newValue)}
+                            slotProps={{ textField: { size: "small", fullWidth: true } }}
+                        />
+                    </LocalizationProvider>
+                </Box>
             </Box>
         </Fade>
     );

@@ -6,3 +6,6 @@
 
 export { default as Spinner } from "./Spinner";
 export { default as ErrorBanner } from "./ErrorBanner";
+
+export { default as AuthorHoverCard } from "../features/friends/components/AuthorHoverCard";
+export { default as ImageCropModal } from "../features/profile/components/ImageCropModal";

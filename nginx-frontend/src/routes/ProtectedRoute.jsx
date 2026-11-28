@@ -24,7 +24,7 @@ export default function ProtectedRoute() {
   }, [hasValidToken, isAuthenticated, refresh]);
 
   if (loading) {
-    return <Spinner size="lg" label="Loading authentication..." />;
+    return <Spinner size="lg" label="Loading authentication..." fullHeight />;
   }
 
   if (!effectiveAuth) {

@@ -1,6 +1,6 @@
 import axios from "axios";
 import { CONFIG } from "../configurations/configuration";
-import { getToken, removeToken } from "../storage/localStorageService";
+import { getToken, removeToken, isTokenValid } from "../storage/localStorageService";
 
 const httpClient = axios.create({
   baseURL: CONFIG.API_GATEWAY,
@@ -30,7 +30,11 @@ httpClient.interceptors.response.use(
       requestUrl.includes("/identity/auth/token") ||
       requestUrl.includes("/identity/auth/outbound");
 
-    if (status === 401 && !isAuthEndpoint) {
+    const isSessionVerification = requestUrl.includes("/identity/auth/check-auth");
+    const isGatewayUnauth = error?.response?.data?.code === 1401;
+    const tokenInvalid = !isTokenValid();
+
+    if (status === 401 && !isAuthEndpoint && (isSessionVerification || isGatewayUnauth || tokenInvalid)) {
       removeToken();
       if (window.location.pathname !== "/login") {
         window.location.replace("/login");

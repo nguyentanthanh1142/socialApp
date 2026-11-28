@@ -14,18 +14,19 @@ import ThemeProviderWrapper from "./providers/ThemeProviderWrapper";
 
 // ── Shared UI primitives ──
 import Spinner from "./components/Spinner";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 // ── Route guards ──
 import AdminProtectedRoute from "./routes/AdminProtectedRoute";
 import AppRoutes from "./routes/AppRoutes";
 
 // ── Admin pages — lazy-loaded for code splitting ──
-const AdminLogin = lazy(() => import("./pages/admin/Login"));
+const AdminLogin = lazy(() => import("./features/admin/pages/Login"));
 const AdminLayout = lazy(() => import("./features/admin/pages/AdminLayout"));
-const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
-const UserManagement = lazy(() => import("./pages/admin/UserManagement"));
-const PostManagement = lazy(() => import("./pages/admin/PostManagement"));
-const AuditLogs = lazy(() => import("./pages/admin/AuditLogs"));
+const Dashboard = lazy(() => import("./features/admin/pages/Dashboard"));
+const UserManagement = lazy(() => import("./features/admin/pages/UserManagement"));
+const PostManagement = lazy(() => import("./features/admin/pages/PostManagement"));
+const AuditLogs = lazy(() => import("./features/admin/pages/AuditLogs"));
 
 function App() {
   return (
@@ -35,13 +36,14 @@ function App() {
           <UserProvider>
             <SocketProvider>
               <ChatProvider>
+                <ErrorBoundary>
                 <Routes>
                   {/* ── Admin Routes ── */}
                   <Route
                     path="/admin"
                     element={
                       <AdminAuthProvider>
-                        <Suspense fallback={<Spinner size="lg" label="Loading module..." />}>
+                        <Suspense fallback={<Spinner size="lg" label="Loading module..." fullHeight />}>
                           <Outlet />
                         </Suspense>
                       </AdminAuthProvider>
@@ -65,6 +67,7 @@ function App() {
                   {/* ── All client / chat routes ───────────────────────────── */}
                   <Route path="/*" element={<AppRoutes />} />
                 </Routes>
+                </ErrorBoundary>
               </ChatProvider>
             </SocketProvider>
           </UserProvider>

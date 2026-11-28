@@ -13,10 +13,10 @@ import ProfilePosts from "../components/ProfilePosts";
 import ProfileFriends from "../components/ProfileFriends";
 import ProfilePhotos from "../components/ProfilePhotos";
 import { getProfile } from "../services/userService";
-import Scene from "../../../components/Scene";
-import usePageTitle from "../../../hooks/usePageTitle";
+import Scene from "@/components/Scene";
+import usePageTitle from "@/hooks/usePageTitle";
 
-export default function ProfileFacebook() {
+export default function UserProfile() {
   const { username } = useParams();
   const [tab, setTab] = useState(0);
   const [user, setUser] = useState(null);
@@ -26,8 +26,8 @@ export default function ProfileFacebook() {
   const profileTitle = loading
     ? "Loading Profile..."
     : user
-    ? [user.firstName || user.firstname, user.lastName || user.lastname].filter(Boolean).join(" ").trim() || user.username || "Profile"
-    : "Profile";
+      ? [user.firstName, user.lastName].filter(Boolean).join(" ").trim() || user.username || "Profile"
+      : "Profile";
 
   usePageTitle(profileTitle);
 
@@ -75,9 +75,15 @@ export default function ProfileFacebook() {
             <ProfileHeader user={user} />
             <ProfileTabs tab={tab} setTab={setTab} />
             <Box sx={{ mt: 3 }}>
-              {tab === 0 && <ProfilePosts user={user} />}
-              {tab === 1 && <ProfileFriends user={user} />}
-              {tab === 2 && <ProfilePhotos user={user} />}
+              <Box sx={{ display: tab === 0 ? "block" : "none" }}>
+                <ProfilePosts user={user} onNavigateTab={setTab} />
+              </Box>
+              <Box sx={{ display: tab === 1 ? "block" : "none" }}>
+                {tab === 1 && <ProfileFriends user={user} />}
+              </Box>
+              <Box sx={{ display: tab === 2 ? "block" : "none" }}>
+                {tab === 2 && <ProfilePhotos user={user} />}
+              </Box>
             </Box>
           </>
         )}

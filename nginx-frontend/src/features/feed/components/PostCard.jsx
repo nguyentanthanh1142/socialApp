@@ -8,17 +8,13 @@ import {
   Alert,
   Button,
   Popover,
-  Divider,
 } from "@mui/material";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
-import ChatIcon from "@mui/icons-material/Chat";
-import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import PersonIcon from "@mui/icons-material/Person";
 import { useNavigate } from "react-router-dom";
-import { getPostDisplayTime } from "../../../utils/dateUtils";
-import { useUser } from "../../../providers/UserProvider";
+import { getPostDisplayTime } from "@/utils/dateUtils";
+import { useUser } from "@/providers/UserProvider";
 import {
   deletePost,
   updatePost,
@@ -30,203 +26,7 @@ import PostPrivacySelector from "./PostPrivacySelector";
 import PostActionMenu from "./PostActionMenu";
 import DeletePostDialog from "./DeletePostDialog";
 import EditPostDialog from "./EditPostDialog";
-
-// ─── Author Hover Card (Facebook-style) ─────────────────────────────────────
-function AuthorHoverCard({ currentPost, authorName, authorAvatar, onNavigate }) {
-  const [friendState, setFriendState] = useState("add"); // "add" | "sent" | "friend"
-
-  const coverUrl =
-    currentPost.coverUrl ||
-    currentPost.authorCover ||
-    null;
-
-  const bio = currentPost.bio || currentPost.authorBio || null;
-
-  const mutualText = currentPost.mutualFriendsCount
-    ? `${currentPost.mutualFriendsCount} bạn chung`
-    : "Người dùng Social Network";
-
-  const handleMessageClick = (e) => {
-    e.stopPropagation();
-    const targetId =
-      currentPost.userId || currentPost.authorId || currentPost.username;
-    if (targetId) {
-      onNavigate(`/chat?userId=${targetId}`);
-    } else {
-      onNavigate("/chat");
-    }
-  };
-
-  const handleFriendToggle = (e) => {
-    e.stopPropagation();
-    setFriendState((prev) => {
-      if (prev === "add") return "sent";
-      if (prev === "sent") return "add";
-      return "friend";
-    });
-  };
-
-  const handleCardClick = (e) => {
-    e.stopPropagation();
-    const target =
-      currentPost.username || currentPost.authorUsername || currentPost.userId;
-    if (target) onNavigate(`/u/${target}`);
-  };
-
-  const friendLabel =
-    friendState === "add"
-      ? "Thêm bạn bè"
-      : friendState === "sent"
-      ? "Đã gửi lời mời"
-      : "Bạn bè";
-
-  const FriendIcon =
-    friendState === "friend" ? PersonIcon : PersonAddIcon;
-
-  return (
-    <Box
-      sx={{
-        width: 300,
-        borderRadius: 3,
-        overflow: "hidden",
-        bgcolor: "background.paper",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
-      }}
-      onClick={(e) => e.stopPropagation()}
-    >
-      {/* Cover Photo */}
-      <Box
-        sx={{
-          height: 105,
-          background: coverUrl
-            ? `url(${coverUrl}) center/cover no-repeat`
-            : "linear-gradient(135deg, #1877f2 0%, #42b7fd 50%, #a78bfa 100%)",
-          position: "relative",
-        }}
-      />
-
-      {/* Avatar overlapping cover */}
-      <Box sx={{ px: 2, pb: 0 }}>
-        <Avatar
-          src={authorAvatar}
-          alt={authorName}
-          onClick={handleCardClick}
-          sx={{
-            width: 64,
-            height: 64,
-            mt: "-32px",
-            border: "3px solid white",
-            cursor: "pointer",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
-            transition: "transform 0.2s",
-            "&:hover": { transform: "scale(1.07)" },
-          }}
-        >
-          {authorName?.[0]}
-        </Avatar>
-
-        {/* Author info */}
-        <Box sx={{ mt: 1, mb: 1.5 }}>
-          <Typography
-            fontWeight={700}
-            fontSize="1rem"
-            onClick={handleCardClick}
-            sx={{
-              cursor: "pointer",
-              lineHeight: 1.25,
-              "&:hover": { textDecoration: "underline" },
-            }}
-          >
-            {authorName}
-          </Typography>
-
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ display: "block", mt: 0.25 }}
-          >
-            {mutualText}
-          </Typography>
-
-          {bio && (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{
-                mt: 0.75,
-                fontSize: "0.82rem",
-                lineHeight: 1.45,
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
-              }}
-            >
-              {bio}
-            </Typography>
-          )}
-        </Box>
-
-        <Divider sx={{ mb: 1.5 }} />
-
-        {/* Action Buttons */}
-        <Box sx={{ display: "flex", gap: 1, pb: 2 }}>
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<ChatIcon sx={{ fontSize: 16 }} />}
-            onClick={handleMessageClick}
-            sx={{
-              flex: 1,
-              textTransform: "none",
-              fontWeight: 600,
-              fontSize: "0.82rem",
-              borderRadius: 2,
-              bgcolor: "#1877f2",
-              "&:hover": { bgcolor: "#166fe5" },
-              py: 0.75,
-            }}
-          >
-            Nhắn tin
-          </Button>
-
-          <Button
-            variant={friendState === "add" ? "contained" : "outlined"}
-            size="small"
-            startIcon={<FriendIcon sx={{ fontSize: 16 }} />}
-            onClick={handleFriendToggle}
-            sx={{
-              flex: 1,
-              textTransform: "none",
-              fontWeight: 600,
-              fontSize: "0.82rem",
-              borderRadius: 2,
-              ...(friendState === "add"
-                ? {
-                    bgcolor: "#e7f3ff",
-                    color: "#1877f2",
-                    boxShadow: "none",
-                    "&:hover": { bgcolor: "#d0e8ff" },
-                  }
-                : friendState === "sent"
-                ? {
-                    borderColor: "#ccc",
-                    color: "text.secondary",
-                  }
-                : {
-                    borderColor: "#1877f2",
-                    color: "#1877f2",
-                  }),
-              py: 0.75,
-            }}
-          >
-            {friendLabel}
-          </Button>
-        </Box>
-      </Box>
-    </Box>
-  );
-}
+import { AuthorHoverCard } from "@/components";
 
 // ─── Main PostCard Component ─────────────────────────────────────────────────
 export default function PostCard({
@@ -314,18 +114,11 @@ export default function PostCard({
   const authorAvatar = currentPost.avatarUrl || currentPost.avatar || "";
 
   // Ownership calculation
-  const isOwner = Boolean(
-    currentPost.isMine ||
-    currentPost.isOwner ||
-    (currentUser?.userId && (currentPost.userId === currentUser.userId || currentPost.authorId === currentUser.userId)) ||
-    (currentUser?.name && (currentPost.name === currentUser.name || currentPost.authorName === currentUser.name)) ||
-    (Array.isArray(currentPost.actions) &&
-      currentPost.actions.some((a) => String(a).toUpperCase() === "EDIT"))
-  );
+  const isOwner = Boolean(currentPost.isMine);
 
   // Media list formatting
   const mediaList =
-    currentPost.files?.length > 0
+    Array.isArray(currentPost.files)
       ? currentPost.files
         .map((file) => {
           if (typeof file === "string") {
@@ -364,7 +157,7 @@ export default function PostCard({
 
   const handleAuthorClick = () => {
     const target =
-      currentPost.username || currentPost.authorUsername || currentPost.userId;
+      currentPost.username || currentPost.authorUsername;
     if (target) {
       navigate(`/u/${target}`);
     }
@@ -497,21 +290,23 @@ export default function PostCard({
   // Edit modal save
   const handleSaveEdit = async (updatedData) => {
     setEditLoading(true);
-    ; try {
+    try {
       const res = await updatePost(currentPost.postId, updatedData);
-      const serverResult = res?.data?.result || updatedData;
+      const serverResult = res?.data?.result;
+      const { files, existingImageUrls, existingVideoUrls, ...rest } = updatedData;
+
       const merged = {
         ...currentPost,
-        ...updatedData,
-        ...(typeof serverResult === "object" ? serverResult : {}),
+        ...rest,
+        ...(serverResult && typeof serverResult === "object" ? serverResult : {}),
+        files: Array.isArray(serverResult?.files) ? serverResult.files : [],
+        images: [],
       };
 
       setCurrentPost(merged);
       setEditDialogOpen(false);
       showToast("Post updated successfully");
-      if (onUpdatePost) {
-        onUpdatePost(merged);
-      }
+      if (onUpdatePost) onUpdatePost(merged);
     } catch (err) {
       console.error("Failed to update post:", err);
       showToast("Failed to update post. Please try again.", "error");
@@ -847,9 +642,13 @@ export default function PostCard({
         }}
       >
         <AuthorHoverCard
-          currentPost={currentPost}
-          authorName={authorName}
-          authorAvatar={authorAvatar}
+          userId={currentPost.userId || currentPost.authorId}
+          initialData={{
+            name: authorName,
+            avatarUrl: authorAvatar,
+            coverUrl: currentPost.coverUrl || currentPost.authorCover,
+            bio: currentPost.bio || currentPost.authorBio,
+          }}
           onNavigate={navigate}
         />
       </Popover>

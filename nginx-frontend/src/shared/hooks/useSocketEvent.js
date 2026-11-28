@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useSocket } from "../../providers/SocketProvider";
+import { useSocket } from "@/providers/SocketProvider";
 
 /**
  * Subscribe to a socket event with a stable handler reference.

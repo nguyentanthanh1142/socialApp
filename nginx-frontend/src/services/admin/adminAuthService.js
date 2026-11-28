@@ -5,9 +5,7 @@ import { API } from "../../configurations/configuration";
 
 export const isAdminAuthenticated = async (config = {}) => {
   try {
-    console.log(config);
     const { data } = await adminHttpClient.get(API.ADMIN.CHECK_AUTH, config);
-    console.log(data);
     if (typeof data?.authenticated === "boolean") {
       return data.authenticated;
     }

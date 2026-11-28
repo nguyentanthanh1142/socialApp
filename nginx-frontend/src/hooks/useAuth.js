@@ -105,7 +105,6 @@ export const useAuth = () => {
 
   const login = useCallback(
     async (username, password) => {
-      setLoading(true);
       setError(null);
       try {
         const u = typeof username === "object" ? username.username : username;
@@ -117,8 +116,6 @@ export const useAuth = () => {
       } catch (err) {
         setError(err);
         throw err;
-      } finally {
-        setLoading(false);
       }
     },
     [verifySession]

@@ -1,19 +1,19 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Box, Card, Dialog, Snackbar, Alert, Typography } from "@mui/material";
-import { isAuthenticated } from "../../auth/services/authenticationService";
-import Scene from "../../../components/Scene";
+import { isAuthenticated } from "@/features/auth/services/authenticationService";
+import Scene from "@/components/Scene";
 // 💡 Bổ sung markReadPosts vào import từ feedService
 import { getMyFeed, markReadPosts } from "../services/feedService";
 import { createPost, likePost } from "../services/postService";
 import DraggableDialog from "../components/DialogCreatePost";
-import SideMenu from "../../../components/header/SideMenu";
+import SideMenu from "@/components/header/SideMenu";
 
 import FeedList from "../components/FeedList";
 import CommentDialog from "../components/CommentDialog";
-import { useUser } from "../../../providers/UserProvider";
-import usePageTitle from "../../../hooks/usePageTitle";
-import { formatRelativeTime, parseValidDate } from "../../../utils/dateUtils";
+import { useUser } from "@/providers/UserProvider";
+import usePageTitle from "@/hooks/usePageTitle";
+import { formatRelativeTime, parseValidDate } from "@/utils/dateUtils";
 
 export default function Home() {
   usePageTitle("Home");
@@ -172,7 +172,6 @@ export default function Home() {
     setPosts((prevPosts) => prevPosts.filter((p) => p.postId !== postId));
   };
 
-  // 🎯 ĐOẠN TỐI ƯU ĐÁNH DẤU ĐÃ ĐỌC TRONG loadPosts
   const loadPosts = useCallback(async (checkpoint = null) => {
     console.log("🚀 Đang gọi loadPosts với checkpoint truyền vào:", checkpoint);
     console.log("📍 checkpointRef.current hiện tại là:", checkpointRef.current);
@@ -194,13 +193,11 @@ export default function Home() {
         return [...prevPosts, ...newPosts];
       });
 
-      // Cập nhật checkpoint mới cho lần cuộn tiếp theo
       checkpointRef.current = result.nextCheckpoint ?? null;
 
       const canLoadMore = Boolean(result.hasNext) && incomingPosts.length > 0;
       setHasMore(canLoadMore);
 
-      // 💡 ĐÁNH DẤU ĐÃ ĐỌC: Bắn danh sách postId vừa load ngầm lên Backend
       const newPostIds = incomingPosts
         .map((p) => p.postId ?? p.id)
         .filter(Boolean);
@@ -278,19 +275,28 @@ export default function Home() {
             </Alert>
           </Snackbar>
 
-          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", pb: 4 }}>
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              width: "100%",
+              maxWidth: 580,
+              mx: "auto",
+              gap: 2,
+              mt: "20px",
+              pb: 4,
+            }}
+          >
+            {/* Card Tạo bài viết độc lập chuẩn Facebook */}
             <Card
               sx={{
-                minWidth: 300,
                 width: "100%",
-                maxWidth: 600,
-                boxShadow: 3,
-                borderRadius: 2,
-                mt: "20px",
-                padding: "20px",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+                borderRadius: 2.5,
+                border: "1px solid",
+                borderColor: "divider",
+                p: 2,
               }}
             >
               <DraggableDialog
@@ -330,7 +336,10 @@ export default function Home() {
                     });
                 }}
               />
+            </Card>
 
+            {/* Danh sách Feed độc lập */}
+            <Box sx={{ width: "100%" }}>
               <FeedList
                 posts={posts}
                 loading={loading}
@@ -350,8 +359,9 @@ export default function Home() {
                 onUpdatePost={handleUpdatePost}
                 onPrivacyChange={handlePrivacyChange}
                 onHidePost={handleHidePost}
+                fullWidth
               />
-            </Card>
+            </Box>
           </Box>
 
           <Dialog

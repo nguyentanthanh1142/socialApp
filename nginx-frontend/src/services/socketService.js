@@ -25,11 +25,9 @@ export const createSocket = ({ token, deviceId, tabId } = {}) => {
   }
 
   const socketUrl = resolveSocketUrl();
-  console.log("🔌 [SOCKET] Connecting to URL:", socketUrl);
 
   socketInstance = io(socketUrl, {
     transports: ["polling", "websocket"],
-    // autoConnect: true, // ĐỔI THÀNH true ĐỂ NÓ TỰ ĐỘNG KẾT NỐI LUÔN!
     query: {
       token: authToken,
       deviceId: deviceId || getDeviceId(),

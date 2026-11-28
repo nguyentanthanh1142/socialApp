@@ -15,8 +15,8 @@ const VerifyEmailSent = lazy(() => import("../features/auth/pages/VerifyEmailSen
 // ── Authenticated user pages ──────────────────────────────────────────────────
 
 const Home = lazy(() => import("../features/feed/pages/Home"));
-const Profile = lazy(() => import("../features/profile/pages/Profile"));
-const ProfileFacebook = lazy(() => import("../features/profile/pages/ProfileFacebook"));
+const MyProfile = lazy(() => import("../features/profile/pages/MyProfile"));
+const UserProfile = lazy(() => import("../features/profile/pages/UserProfile"));
 const Friends = lazy(() => import("../features/friends/pages/Friends"));
 const Chat = lazy(() => import("../features/chat/pages/Chat"));
 const UserOnboarding = lazy(() => import("../features/auth/pages/UserOnboarding"));
@@ -24,7 +24,7 @@ const UserOnboarding = lazy(() => import("../features/auth/pages/UserOnboarding"
 
 const AppRoutes = () => {
   return (
-    <Suspense fallback={<Spinner size="lg" label="Loading..." />}>
+    <Suspense fallback={<Spinner size="lg" label="Loading..." fullHeight />}>
       <Routes>
         {/* ── Public routes (chặn user đã đăng nhập truy cập lại) ─────────────── */}
         <Route element={<PublicRoute />}>
@@ -37,10 +37,10 @@ const AppRoutes = () => {
         {/* ── Authenticated user routes (guarded by ProtectedRoute) ─────────── */}
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<Home />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile" element={<MyProfile />} />
           <Route path="/chat" element={<Chat />} />
           <Route path="/friends" element={<Friends />} />
-          <Route path="/u/:username" element={<ProfileFacebook />} />
+          <Route path="/u/:username" element={<UserProfile />} />
           <Route path="/onboarding" element={<UserOnboarding />} />
         </Route>
 

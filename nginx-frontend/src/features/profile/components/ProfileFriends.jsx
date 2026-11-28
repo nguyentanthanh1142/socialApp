@@ -1,11 +1,64 @@
 import React from "react";
-import { Grid, Card, CardContent, Avatar, Typography, Box } from "@mui/material";
+import { Grid, Card, CardContent, Avatar, Typography, Box, Popover, CircularProgress } from "@mui/material";
 import PeopleIcon from "@mui/icons-material/People";
 import { Link } from "react-router-dom";
-import { getAvatarUrl } from "../../../utils/avatarUtils";
+import { getAvatarUrl } from "@/utils/avatarUtils";
+import { getMyFriendsList } from "@/features/friends/services/friendService";
 
 export default function ProfileFriends({ user }) {
-  const friends = user?.friends || [];
+  const [anchorEl, setAnchorEl] = React.useState(null);
+  const [hoveredFriend, setHoveredFriend] = React.useState(null);
+  const [friends, setFriends] = React.useState(user?.friends || []);
+  const [loading, setLoading] = React.useState(false);
+
+  React.useEffect(() => {
+    if (user?.friends && Array.isArray(user.friends) && user.friends.length > 0) {
+      setFriends(user.friends);
+      return;
+    }
+
+    let cancelled = false;
+    const fetchFriends = async () => {
+      try {
+        setLoading(true);
+        const res = await getMyFriendsList();
+        const list = res?.data?.result || res?.data || [];
+        if (!cancelled && Array.isArray(list) && list.length > 0) {
+          setFriends(list);
+        }
+      } catch (err) {
+        // silently fallback
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    fetchFriends();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const handleHover = (event, friend) => {
+    setAnchorEl(event.currentTarget);
+    setHoveredFriend(friend);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+    setHoveredFriend(null);
+  };
+
+  const open = Boolean(anchorEl);
+  const id = open ? 'friend-hovercard' : undefined;
+
+  if (loading && friends.length === 0) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
 
   if (friends.length === 0) {
     return (
@@ -44,11 +97,34 @@ export default function ProfileFriends({ user }) {
                 <Avatar src={getAvatarUrl(f.avatarUrl || f.avatar, f.gender)} sx={{ width: 80, height: 80, mx: "auto" }}>
                   {!f.avatarUrl && !f.avatar && !f.gender && name?.[0]}
                 </Avatar>
-                <Typography fontWeight="bold" sx={{ mt: 1, color: "text.primary" }} noWrap>
+                <Typography component={Link} to={`/u/${f.username || f.id}`} fontWeight="bold" sx={{ mt: 1, color: "text.primary", cursor: "pointer" }} noWrap onMouseEnter={(e) => handleHover(e, f)} onMouseLeave={handleClose}>
                   {name}
                 </Typography>
               </CardContent>
             </Card>
+            <Popover
+              id={id}
+              open={open && hoveredFriend?.id === (f.id || f.userId)}
+              anchorEl={anchorEl}
+              onClose={handleClose}
+              anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+              transformOrigin={{ vertical: "top", horizontal: "left" }}
+              disableRestoreFocus
+            >
+              {hoveredFriend && (
+                <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 1 }}>
+                  <Avatar src={getAvatarUrl(hoveredFriend.avatarUrl || hoveredFriend.avatar, hoveredFriend.gender)} />
+                  <Box>
+                    <Typography variant="subtitle1" fontWeight="bold">
+                      {hoveredFriend.name || [hoveredFriend.firstname, hoveredFriend.lastname].filter(Boolean).join(' ') || hoveredFriend.username}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      @{hoveredFriend.username}
+                    </Typography>
+                  </Box>
+                </Box>
+              )}
+            </Popover>
           </Grid>
         );
       })}

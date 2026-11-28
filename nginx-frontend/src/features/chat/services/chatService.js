@@ -1,5 +1,5 @@
-import httpClient from "../../../api/httpClient";
-import { API } from "../../../configurations/configuration";
+import httpClient from "@/api/httpClient";
+import { API } from "@/configurations/configuration";
 
 const executeApi = async (operation, request) => {
   try {

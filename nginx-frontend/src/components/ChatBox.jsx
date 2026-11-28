@@ -116,13 +116,18 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
 
   return (
     <Paper
-      elevation={4}
+      elevation={8}
       sx={{
-        width: 300,
-        height: 400,
+        width: "100%",
+        height: 420,
         display: "flex",
         flexDirection: "column",
-        borderRadius: 2,
+        borderTopLeftRadius: 10,
+        borderTopRightRadius: 10,
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        overflow: "hidden",
+        boxShadow: "0 -2px 16px rgba(0, 0, 0, 0.15)",
       }}
     >
       {/* Header */}
@@ -135,25 +140,44 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          borderTopLeftRadius: 8,
-          borderTopRightRadius: 8,
+          borderTopLeftRadius: 10,
+          borderTopRightRadius: 10,
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center" }}>
           <Avatar
             src={getAvatarUrl(conversation.conversationAvatar, conversation.gender)}
             alt={conversation.conversationName}
-            sx={{ width: 32, height: 32, mr: 1 }}
+            sx={{ width: 32, height: 32, mr: 1, bgcolor: "#e4e6eb" }}
           />
           <Typography variant="subtitle1" fontWeight="bold">
             {conversation.conversationName}
           </Typography>
         </Box>
-        <Box>
-          <IconButton onClick={() => onMinimize(conversation)} sx={{ color: "#fff" }}>
+        <Box sx={{ display: "flex", alignItems: "center" }}>
+          <IconButton
+            size="small"
+            onClick={() => onMinimize(conversation)}
+            sx={{
+              color: "#fff",
+              p: 0.5,
+              mr: 0.5,
+              "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.2)" },
+            }}
+            title="Minimize"
+          >
             <RemoveIcon fontSize="small" />
           </IconButton>
-          <IconButton size="small" onClick={onClose} sx={{ color: "#fff" }}>
+          <IconButton
+            size="small"
+            onClick={onClose}
+            sx={{
+              color: "#fff",
+              p: 0.5,
+              "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.2)" },
+            }}
+            title="Close"
+          >
             <CloseIcon fontSize="small" />
           </IconButton>
         </Box>
@@ -216,6 +240,7 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
                       alignSelf: "flex-end",
                       width: 32,
                       height: 32,
+                      bgcolor: "action.hover",
                     }}
                   />
                 )}
@@ -261,6 +286,7 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
                       width: 32,
                       height: 32,
                       bgcolor: "#1976d2",
+                      bgcolor: "action.hover",
                     }}
                   />
                 )}

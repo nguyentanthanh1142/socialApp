@@ -42,7 +42,7 @@ function FriendsContent({
         <Typography variant="h5" fontWeight={700} sx={{ letterSpacing: -0.2 }}>
           Friend Requests ({friends.length})
         </Typography>
-        {activeTab === "overview" && friends.length > 4 && (
+        {activeTab === "overview" && friends.length > 5 && (
           <Button
             component={Link}
             to="/friends?tab=requests"
@@ -68,15 +68,15 @@ function FriendsContent({
           sx={{
             display: "grid",
             gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0, 1fr))",
-              md: "repeat(3, minmax(0, 1fr))",
-              lg: "repeat(4, minmax(0, 1fr))",
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(3, minmax(0, 1fr))",
+              md: "repeat(4, minmax(0, 1fr))",
+              lg: "repeat(5, minmax(0, 1fr))",
             },
             gap: 2,
           }}
         >
-          {(activeTab === "overview" ? friends.slice(0, 8) : friends).map((req) => (
+          {(activeTab === "overview" ? friends.slice(0, 10) : friends).map((req) => (
             <Box key={req.id || req.participantsHash || req.targetUserId}>
               <FriendRequestCard
                 req={{
@@ -176,18 +176,26 @@ function FriendsContent({
           You have no friends in your list yet. Connect with people from suggestions!
         </Typography>
       ) : (
-        <Grid container spacing={2}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "repeat(2, minmax(0, 1fr))",
+            },
+            gap: 2,
+          }}
+        >
           {friendsList.map((friend) => (
-            <Grid item xs={12} md={6} key={friend.id || friend.participantsHash}>
-              <FriendCard
-                relation={friend}
-                currentUserId={currentUserId}
-                onUnfriend={onUnfriend}
-                onBlock={onBlock}
-              />
-            </Grid>
+            <FriendCard
+              key={friend.id || friend.participantsHash}
+              relation={friend}
+              currentUserId={currentUserId}
+              onUnfriend={onUnfriend}
+              onBlock={onBlock}
+            />
           ))}
-        </Grid>
+        </Box>
       )}
     </Box>
   );

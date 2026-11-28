@@ -1,5 +1,5 @@
-import { usePresence } from "../../../providers/PresenceProvider";
-import { getCurrentUserId } from "../../auth/services/authenticationService";
+import { usePresence } from "@/providers/PresenceProvider";
+import { getCurrentUserId } from "@/features/auth/services/authenticationService";
 
 export const useFriendPresence = (conversation) => {
   const currentUserId = getCurrentUserId();

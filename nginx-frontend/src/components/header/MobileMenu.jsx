@@ -10,7 +10,7 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import LightModeIcon from "@mui/icons-material/LightMode";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 
-import { useColorMode } from "../../context/ColorModeContext";
+import { useColorMode } from "@/context/ColorModeContext";
 
 export default function MobileMenu({
   anchorEl,

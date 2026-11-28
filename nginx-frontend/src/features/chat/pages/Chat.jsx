@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Card } from "@mui/material";
-import Scene from "../../../components/Scene";
-import SideMenu from "../../../components/header/SideMenu";
+import Scene from "@/components/Scene";
+import SideMenu from "@/components/header/SideMenu";
 import ConversationList from "../components/ConversationList";
 import ChatWindow from "../components/ChatWindow";
-import { useChat } from "../../../providers/ChatProvider";
-import usePageTitle from "../../../hooks/usePageTitle";
+import { useChat } from "@/providers/ChatProvider";
+import usePageTitle from "@/hooks/usePageTitle";
 
 export default function Chat() {
   usePageTitle("Messages");
