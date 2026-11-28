@@ -115,4 +115,16 @@ public class AuthenticationController {
         return Mono.delay(Duration.ofSeconds(15))
                 .map(v -> "Delayed response");
     }
+
+    @PostMapping("/seed-users")
+    public ApiResponse<UserResponse> seedUser(
+            @RequestHeader("X-Seeder-Key") String seederKey,
+            @RequestBody @Valid UserCreationRequest request) {
+
+        UserResponse response = authenticationService.seedUser(seederKey, request);
+
+        return ApiResponse.<UserResponse>builder()
+                .result(response)
+                .build();
+    }
 }

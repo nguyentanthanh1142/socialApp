@@ -1,7 +1,7 @@
 package com.ntt.identity_service.repository.httpClient;
 
 import com.ntt.common_lib.dto.ApiResponse;
-import com.ntt.common_web.InternalFeignConfiguration;
+import com.ntt.common_web.internal.InternalFeignConfiguration;
 import com.ntt.identity_service.dto.request.ProfileCreationRequest;
 import com.ntt.identity_service.dto.response.UserProfileResponse;
 import org.springframework.cloud.openfeign.FeignClient;

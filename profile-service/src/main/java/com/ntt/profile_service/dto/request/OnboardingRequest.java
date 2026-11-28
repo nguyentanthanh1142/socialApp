@@ -1,6 +1,6 @@
 package com.ntt.profile_service.dto.request;
 
-import jakarta.validation.constraints.NotBlank;
+import com.ntt.common_lib.constant.Gender;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
@@ -42,4 +42,7 @@ public class OnboardingRequest {
 
     @Pattern(regexp = "^(light|dark)$", message = "Preferred theme must be either 'light' or 'dark'")
     String preferredTheme;
+
+    @Builder.Default
+    int gender = Gender.UNKNOWN;
 }

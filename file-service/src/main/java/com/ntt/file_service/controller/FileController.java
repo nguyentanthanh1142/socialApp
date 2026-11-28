@@ -22,33 +22,12 @@ import java.util.List;
 public class FileController {
     FileService fileService;
 
-//    @PostMapping("/media/upload/avatar")
-//    ApiResponse<List<FileResponse>> uploadMediaAvatar(@RequestParam("file") MultipartFile[] file) {
-//        return ApiResponse.<List<FileResponse>>builder()
-//                .result(fileService.uploadMedia(file, FileOwnerType.AVATAR))
-//                .build();
-
-    /// /    }
-//    @PostMapping("/media/upload/post")
-//    ApiResponse<List<FileResponse>> uploadMediaPost(@RequestParam("files") MultipartFile[] file, @RequestParam("postId") String postId) {
-//        return ApiResponse.<List<FileResponse>>builder()
-//                .result(fileService.uploadMedia(file, FileOwnerType.POST, postId))
-//                .build();
-//    }
-//    }
     @PostMapping("/media/upload/{fileOwnerType}")
     ApiResponse<List<FileResponse>> uploadMedia(@RequestParam("files") MultipartFile[] files,
                                                     @PathVariable FileOwnerType fileOwnerType,
                                                     @RequestParam(value = "referenceId", required = false) String referenceId) {
         return ApiResponse.<List<FileResponse>>builder()
                 .result(fileService.uploadMedia(files, fileOwnerType, referenceId))
-                .build();
-    }
-
-    @PostMapping("/media/upload/message")
-    ApiResponse<List<FileResponse>> uploadMediaMessage(@RequestParam("file") MultipartFile[] file) {
-        return ApiResponse.<List<FileResponse>>builder()
-                .result(fileService.uploadMedia(file, FileOwnerType.MESSAGE))
                 .build();
     }
 
@@ -64,6 +43,12 @@ public class FileController {
                                                           @RequestParam(required = false) FileOwnerType type) {
         return ApiResponse.<List<FileResponse>>builder()
                 .result(fileService.getFilesByReference(referenceId, type))
+                .build();
+    }
+    @GetMapping("/media/profile/{ownerId}")
+    ApiResponse<List<FileResponse>> getProfileFiles(@PathVariable("ownerId") String ownerId) {
+        return ApiResponse.<List<FileResponse>>builder()
+                .result(fileService.getProfileMedia(ownerId))
                 .build();
     }
 }

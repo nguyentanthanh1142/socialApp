@@ -49,7 +49,27 @@ public class UserService {
     UserMapper userMapper;
     PasswordEncoder passwordEncoder;
 
+    @Transactional
     public User createUser(UserCreationRequest request) {
+        User user = userMapper.toUser(request);
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        HashSet<Role> roles = new HashSet<>();
+        roleRepository.findById(PredefindRole.USER).ifPresent(roles::add);
+        user.setRoles(roles);
+        user.setEmailVerified(true);
+        user.setStatus(UserStatus.ACTIVE);
+        user.setFirstLogin(true);
+        try {
+            user = userRepository.save(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new AppException(ErrorCode.USER_EXISTED);
+        }
+        return user;
+    }
+
+    @Transactional
+    public User seedUser(UserCreationRequest request) {
         User user = userMapper.toUser(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
 

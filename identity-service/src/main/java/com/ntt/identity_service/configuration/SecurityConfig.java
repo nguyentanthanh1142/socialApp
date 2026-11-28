@@ -20,7 +20,8 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final String[] publicPostEndpoints = {
-            "/auth/registration", "/auth/token", "/auth/introspect", "/auth/logout", "/auth/refresh", "/auth/outbound/authentication", "/auth/resend-verification"
+            "/auth/registration", "/auth/token", "/auth/introspect", "/auth/logout", "/auth/refresh", "/auth/outbound/authentication", "/auth/resend-verification","/auth/seed-users",
+            "/identity/auth/seed-users"
 
     };
     private final String[] publicGetEndpoints = {

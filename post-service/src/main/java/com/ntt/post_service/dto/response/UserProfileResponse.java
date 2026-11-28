@@ -12,9 +12,21 @@ import java.time.LocalDate;
  @FieldDefaults(level = AccessLevel.PRIVATE)
  public class UserProfileResponse {
      String id;
+     String userId;
      String username;
-     String lastname;
-     String firstname;
+     String firstName;
+     String lastName;
+     String fullName;
+
+     String avatarUrl;
+     String coverUrl;
+     String bio;
+
+     String currentCity;
+     String hometown;
+     String country;
+
      LocalDate birthday;
-     String city;
+     String preferredTheme;
+     int gender;
  }

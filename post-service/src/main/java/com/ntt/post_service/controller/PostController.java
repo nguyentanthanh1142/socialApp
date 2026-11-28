@@ -5,6 +5,8 @@ import com.ntt.post_service.dto.PageResponse;
 import com.ntt.post_service.dto.request.PostRequest;
 import com.ntt.post_service.dto.request.PostUpdateRequest;
 import com.ntt.post_service.dto.response.PostLikeResponse;
+import com.ntt.post_service.dto.response.PostProfilePageResponse;
+import com.ntt.post_service.dto.response.PostProfileResponse;
 import com.ntt.post_service.dto.response.PostResponse;
 import com.ntt.post_service.service.LikeService;
 import com.ntt.post_service.service.PostService;
@@ -73,5 +75,16 @@ public class PostController {
     ApiResponse<Void> deletePost(@PathVariable String postId) {
         postService.deletePost(postId);
         return ApiResponse.<Void>builder().build();
+    }
+
+    @GetMapping("/{username}/posts")
+    ApiResponse<PostProfilePageResponse<PostProfileResponse>> getPostsByUsername(
+            @PathVariable String username,
+            @RequestParam(required = false) Double checkpoint,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ApiResponse.<PostProfilePageResponse<PostProfileResponse>>builder()
+                .result(postService.getPostsByUsername(username, checkpoint, size))
+                .build();
     }
 }

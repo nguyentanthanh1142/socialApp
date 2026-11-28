@@ -63,11 +63,12 @@ public class UserServiceTest {
 
     @Test
     void createUser_userExisted_fail() throws Exception {
-        Mockito.when(userRepository.existsByUsername(anyString())).thenReturn(true);
+        Mockito.when(userRepository.existsByUsername(anyString())).thenReturn(false);
+        Mockito.when(userRepository.save(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException("User already exists"));
 
         var exception = assertThrows(AppException.class, () -> userService.createUser(request));
 
-        Assertions.assertEquals(1002, exception.getErrorCode().getCode());
+        Assertions.assertEquals(10301, exception.getErrorCode().getCode());
     }
 
     @Test
@@ -88,6 +89,6 @@ public class UserServiceTest {
 
         var exception = assertThrows(AppException.class, () -> userService.getMyInfo());
 
-        Assertions.assertEquals(1005, exception.getErrorCode().getCode());
+        Assertions.assertEquals(10300, exception.getErrorCode().getCode());
     }
 }

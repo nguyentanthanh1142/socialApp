@@ -23,6 +23,8 @@ public class PostResponse {
     Instant createDate;
     Instant modifiedDate;
     List<FileResponse> files;
+    List<String> topics;
+
     boolean deleted;
     Instant deletedAt;
 

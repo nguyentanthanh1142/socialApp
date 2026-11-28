@@ -1,6 +1,7 @@
 package com.ntt.feed_service.dto.response;
 
 import com.ntt.common_lib.dto.FileResponse;
+import com.ntt.common_lib.enums.PostPrivacy;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -18,7 +19,9 @@ public class PostResponse {
     String username;
     String content;
     String created;
+    Long commentCount;
     Instant createDate;
     Instant modifiedDate;
     List<FileResponse> files;
+    PostPrivacy privacy;
 }

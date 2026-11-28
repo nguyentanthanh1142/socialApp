@@ -93,6 +93,10 @@ public class AuthenticationService {
     @Value("${app.verify.url}")
     protected String verifyEmailUrl;
 
+    @NonFinal
+    @Value("${app.seeder.secret-key:my-seeder-secret-key}")
+    protected String seederKeyConfig;
+
     protected static final String GRANT_TYPE = "authorization_code";
 
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
@@ -159,6 +163,17 @@ public class AuthenticationService {
         } catch (AppException e) {
             log.info("Token already expired");
         }
+    }
+    public UserResponse seedUser(String seederKey, UserCreationRequest request) {
+        if (!seederKeyConfig.equals(seederKey)) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        User user = userService.seedUser(request);
+
+        sendUserCreationEvent(user);
+
+        return userMapper.toUserResponse(user);
     }
 
     public AuthenticationResponse refreshToken(RefreshRequest request) throws ParseException, JOSEException {

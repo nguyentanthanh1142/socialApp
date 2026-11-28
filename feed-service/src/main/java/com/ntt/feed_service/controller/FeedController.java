@@ -2,7 +2,6 @@ package com.ntt.feed_service.controller;
 
 
 import com.ntt.common_lib.dto.ApiResponse;
-import com.ntt.common_lib.dto.PageResponse;
 import com.ntt.feed_service.dto.response.FeedPageResponse;
 import com.ntt.feed_service.dto.response.FeedResponse;
 import com.ntt.feed_service.service.FeedService;
@@ -10,7 +9,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,19 +18,17 @@ import java.util.List;
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class FeedController {
-    private static final String FEED_KEY_PREFIX = "feed:";
-    private static final String POST_KEY_PREFIX = "post:";
-    RedisTemplate<String, Object> redisTemplate;
-    FeedService feedService;
 
+    FeedService feedService;
 
     @GetMapping("/my-feed")
     ApiResponse<FeedPageResponse<FeedResponse>> getMyFeed(
             @RequestParam(required = false) Double checkpoint,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "recent") String sort) {
 
         return ApiResponse.<FeedPageResponse<FeedResponse>>builder()
-                .result(feedService.getMyFeeds(checkpoint, size))
+                .result(feedService.getMyFeeds(checkpoint, size, sort))
                 .build();
     }
 

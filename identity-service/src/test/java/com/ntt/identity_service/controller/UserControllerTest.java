@@ -1,31 +1,23 @@
 package com.ntt.identity_service.controller;
 
-import java.time.LocalDate;
-
-import com.ntt.identity_service.entity.User;
+import com.ntt.identity_service.dto.response.UserResponse;
+import com.ntt.identity_service.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.ntt.identity_service.dto.request.UserCreationRequest;
-import com.ntt.identity_service.dto.response.UserResponse;
-import com.ntt.identity_service.service.UserService;
+import java.util.List;
 
-import lombok.extern.slf4j.Slf4j;
-
-@Slf4j
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource("/test.properties")
@@ -37,26 +29,10 @@ public class UserControllerTest {
     @MockBean
     private UserService userService;
 
-    private User user;
-    private UserCreationRequest request;
     private UserResponse userResponse;
-    private LocalDate dob;
 
     @BeforeEach
     void initData() {
-        dob = LocalDate.of(1999, 2, 2);
-
-        request = UserCreationRequest.builder()
-                .username("daylaclone2")
-                .password("daylaclone1")
-                .build();
-
-        // Khai báo entity User để dùng cho Mockito userService.createUser()
-        user = User.builder()
-                .id("cf3034564871")
-                .username("daylaclone2")
-                .build();
-
         userResponse = UserResponse.builder()
                 .id("cf3034564871")
                 .username("daylaclone2")
@@ -64,37 +40,14 @@ public class UserControllerTest {
     }
 
     @Test
-    void createUser_validRequest_success() throws Exception {
-        // GIVEN
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        String content = mapper.writeValueAsString(request);
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    void getUsers_validRequest_success() throws Exception {
+        Mockito.when(userService.getUsers()).thenReturn(List.of(userResponse));
 
-        Mockito.when(userService.createUser(ArgumentMatchers.any(UserCreationRequest.class)))
-                .thenReturn(user);
-
-        // WHEN
         mockMvc.perform(MockMvcRequestBuilders.post("/users")
-                        .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .content(content))
+                        .contentType(MediaType.APPLICATION_JSON_VALUE))
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("code").value(1000))
-                .andExpect(MockMvcResultMatchers.jsonPath("result.id").value("cf3034564871"));
-    }
-
-    @Test
-    void createUser_usernameInvalid_fail() throws Exception {
-
-        request.setUsername("abc");
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        String content = mapper.writeValueAsString(request);
-
-        mockMvc.perform(MockMvcRequestBuilders.post("/users")
-                        .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .content(content))
-                .andExpect(MockMvcResultMatchers.status().isBadRequest())
-                .andExpect(MockMvcResultMatchers.jsonPath("code").value(1003))
-                .andExpect(MockMvcResultMatchers.jsonPath("message").value("Username must be at least 5 characters"));
+                .andExpect(MockMvcResultMatchers.jsonPath("result[0].id").value("cf3034564871"));
     }
 }

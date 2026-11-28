@@ -3,6 +3,7 @@ package com.ntt.profile_service.entity;
 
 
 
+import com.ntt.common_lib.constant.Gender;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -46,7 +47,8 @@ public class UserProfile {
     String preferredTheme;
     LocalDate birthday;
 
-
+    @Builder.Default
+    int gender = Gender.UNKNOWN;
 
     @CreatedDate
     Instant createdAt;

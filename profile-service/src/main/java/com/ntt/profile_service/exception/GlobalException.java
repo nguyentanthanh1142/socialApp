@@ -1,6 +1,5 @@
 package com.ntt.profile_service.exception;
 
-
 import com.ntt.common_lib.dto.ApiResponse;
 import jakarta.validation.ConstraintViolation;
 import lombok.extern.log4j.Log4j2;
@@ -20,8 +19,8 @@ public class GlobalException {
     private static final String MIN_ATTRIBUTE = "min";
 
     @ExceptionHandler(value = Exception.class)
-    ResponseEntity<ApiResponse> handlingRuntimeException(RuntimeException e) {
-        log.error("Unhandled in relation-service", e);
+    ResponseEntity<ApiResponse> handlingException(Exception e) {
+        log.error("Unhandled exception in profile-service", e);
         ApiResponse apiResponse = new ApiResponse();
         apiResponse.setCode(ErrorCode.UNCATEGORIZED_EXCEPTION.getCode());
         apiResponse.setMessage(ErrorCode.UNCATEGORIZED_EXCEPTION.getMessage());
@@ -50,17 +49,19 @@ public class GlobalException {
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse> handlingMethodArgumentNotValidException(MethodArgumentNotValidException e) {
-        String numkey = e.getFieldError().getDefaultMessage();
+        String numkey = e.getFieldError() != null ? e.getFieldError().getDefaultMessage() : null;
         ErrorCode errorCode = ErrorCode.INVALID_KEY;
         Map<String, Object> attributes = null;
-        try {
-            errorCode = ErrorCode.valueOf(numkey);
-            var constraintViolation =
-                    e.getBindingResult().getAllErrors().getFirst().unwrap(ConstraintViolation.class);
-            attributes = constraintViolation.getConstraintDescriptor().getAttributes();
-            log.info(attributes.toString());
-        } catch (IllegalArgumentException e1) {
-
+        if (numkey != null) {
+            try {
+                errorCode = ErrorCode.valueOf(numkey);
+                var constraintViolation =
+                        e.getBindingResult().getAllErrors().getFirst().unwrap(ConstraintViolation.class);
+                attributes = constraintViolation.getConstraintDescriptor().getAttributes();
+                log.info(attributes.toString());
+            } catch (IllegalArgumentException e1) {
+                log.debug("Validation defaultMessage is not an ErrorCode enum constant: {}", numkey);
+            }
         }
         ApiResponse apiResponse = new ApiResponse();
         apiResponse.setCode(errorCode.getCode());
@@ -72,9 +73,10 @@ public class GlobalException {
     }
 
     private String mapAttributes(String message, Map<String, Object> attributes) {
-
-        String minValue = attributes.get(MIN_ATTRIBUTE).toString();
-
-        return message.replace("{" + MIN_ATTRIBUTE + "}", minValue);
+        Object minObj = attributes.get(MIN_ATTRIBUTE);
+        if (minObj == null) {
+            return message;
+        }
+        return message.replace("{" + MIN_ATTRIBUTE + "}", minObj.toString());
     }
 }

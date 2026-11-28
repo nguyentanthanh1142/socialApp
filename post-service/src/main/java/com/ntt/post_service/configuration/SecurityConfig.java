@@ -20,6 +20,7 @@ public class SecurityConfig {
             "/email/send",
             "/*",
             "/actuator/**",
+            "/posts/*/posts",
             "/post/actuator/**"
     };
 

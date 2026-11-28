@@ -20,5 +20,6 @@ public class PostResponse {
     String created;
     Instant createDate;
     Instant modifiedDate;
+    boolean deleted;
     List<FileResponse> files;
 }

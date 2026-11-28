@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.core.mapping.MongoId;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Getter
@@ -25,6 +26,7 @@ public class Post {
     String content;
     Instant createDate;
     Instant modifiedDate;
+    List<String> topics;
 
     @Builder.Default
     Set<String> likes = new HashSet<>();
@@ -36,4 +38,7 @@ public class Post {
     String deletedBy;
     @Builder.Default
     PostPrivacy privacy = PostPrivacy.PUBLIC;
+
+    @Builder.Default
+    Long commentCount = 0L;
 }

@@ -4,6 +4,7 @@ import com.ntt.common_lib.dto.ActorDTO;
 import com.ntt.common_lib.dto.CachedPostDTO;
 import com.ntt.common_lib.dto.EntityDTO;
 import com.ntt.common_lib.dto.PageResponse;
+import com.ntt.common_lib.enums.EntityType;
 import com.ntt.common_lib.enums.NotificationType;
 import com.ntt.common_lib.event.DomainNotificationEvent;
 import com.ntt.notification_service.cache.PostCacheService;
@@ -11,7 +12,7 @@ import com.ntt.notification_service.cache.UserProfileCacheImpl;
 import com.ntt.notification_service.dto.response.NotificationResponse;
 import com.ntt.notification_service.entity.Notification;
 import com.ntt.notification_service.mapper.NotificationMapper;
-import com.ntt.notification_service.repository.httpclient.NotificationRepository;
+import com.ntt.notification_service.repository.NotificationRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -44,7 +46,7 @@ public class NotificationService {
     public PageResponse<NotificationResponse> getNotifications(int page,int size) {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
 
-            Sort sort = Sort.by("createDate").descending();
+            Sort sort = Sort.by("createdAt").descending();
             Pageable pageable = PageRequest.of(page - 1, size,sort);
             var pageData = repository.findAllByUserId(userId, pageable);
 
@@ -62,13 +64,13 @@ public class NotificationService {
 
     public List<NotificationResponse> getUnreadNotifications() {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
-        List<Notification> notifications = repository.findByUserIdAndReadFalse(userId);
+        List<Notification> notifications = repository.findByUserIdAndReadIsFalse(userId);
         return notifications.stream()
                 .map(this::mapToResponse)
                 .toList();
     }
 
-
+    @Transactional
     public Optional<Notification> createNotification(Notification notification) {
         boolean exists = repository.existsByPostIdAndUserIdAndActorIdAndType(
                 notification.getPostId(),
@@ -85,22 +87,6 @@ public class NotificationService {
         return Optional.of(repository.save(notification));
     }
 
-//    public Notification createNotification(Notification notification) {
-//        boolean checkExists = repository.existsByPostIdAndUserIdAndActorIdAndType(
-//                 notification.getPostId(),
-//                notification.getUserId(),
-//                notification.getActorId(),
-//                notification.getType()
-//        );
-//        if (checkExists) {
-//            return null;
-//        }
-//        notification.setCreatedAt(Instant.now());
-//        notification.setRead(false);
-//        return repository.save(notification);
-//    }
-
-
     public void handlePostLikedEvent(DomainNotificationEvent event) {
         createAndSendNotifications(event, NotificationType.LIKE);
     }
@@ -109,10 +95,20 @@ public class NotificationService {
         createAndSendNotifications(event, NotificationType.COMMENT);
     }
 
-    public void markAsRead(List<String> notificationIds) {
-        List<Notification> notifications = repository.findAllById(notificationIds);
+    @Transactional
+    public void markAsReadForCurrentUser() {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        List<Notification> notifications = repository.findByUserIdAndReadIsFalse(userId);
+
+        if (notifications.isEmpty()) {
+            return;
+        }
         notifications.forEach(n -> n.setRead(true));
         repository.saveAll(notifications);
+    }
+    public long getUnreadCount() {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        return repository.countByUserIdAndReadIsFalse(userId);
     }
 
     private NotificationResponse mapToResponse(Notification notification) {
@@ -121,11 +117,12 @@ public class NotificationService {
 
         var actorDTO = ActorDTO.builder()
                 .id(notification.getActorId())
-                .name(actorProfile.getName())
-                .avatarUrl(actorProfile.getAvatarUrl())
+                .name(actorProfile != null ? actorProfile.getUsername() : "Người dùng")
+                .avatarUrl(actorProfile != null ? actorProfile.getAvatarUrl() : null)
                 .build();
 
-       var entityDTO = getEntity(notification.getType(), notification.getPostId());
+        var entityDTO = getEntity(notification.getType(), notification.getPostId());
+
         return NotificationResponse.builder()
                 .id(notification.getId())
                 .actor(actorDTO)
@@ -146,8 +143,12 @@ public class NotificationService {
                 .type(type)
                 .content(type == NotificationType.COMMENT ? event.getContent() : null)
                 .build();
-        createNotification(notification);
-        kafkaTemplate.send("notification-created", event);
+
+        Optional<Notification> savedNotification = createNotification(notification);
+        savedNotification.ifPresent(n -> {
+            kafkaTemplate.send("notification-created", event);
+            log.info("Published notification-created event for userId: {}", event.getUserId());
+        });
     }
 
     private EntityDTO getEntity( NotificationType type,String entityId)
@@ -166,10 +167,9 @@ public class NotificationService {
                     return EntityDTO.builder()
                             .id(post.getId())
                             .thumbnailUrl(thumbnail)
-                            .type("post")
+                            .type(EntityType.POST)
                             .contentPreview(review)
                             .build();
-
                 }
                 break;
             default:

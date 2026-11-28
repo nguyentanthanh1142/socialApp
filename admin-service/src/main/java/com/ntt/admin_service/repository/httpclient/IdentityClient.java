@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 @FeignClient(
         name = "identity-service",
-        url = "${app.services.identity}",
+        url = "${app.services.identity:http://localhost:8080/identity}",
         configuration = AuthenticationRequestInterceptor.class)
 public interface IdentityClient {
 

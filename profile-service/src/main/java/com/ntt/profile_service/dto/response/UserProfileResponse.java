@@ -29,5 +29,6 @@ public class UserProfileResponse {
 
     LocalDate birthday;
     String preferredTheme;
+    int gender;
 }
 

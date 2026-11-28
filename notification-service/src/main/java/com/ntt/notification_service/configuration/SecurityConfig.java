@@ -38,7 +38,7 @@ public class SecurityConfig {
         httpSecurity
 //                .cors().and()
                 .authorizeHttpRequests(request -> request
-                        .requestMatchers(HttpMethod.POST, publicEndpoints).permitAll()
+                        .requestMatchers(publicEndpoints).permitAll()
                         .requestMatchers(swaggerEndpoints).permitAll()
                         .anyRequest()
                         .authenticated());

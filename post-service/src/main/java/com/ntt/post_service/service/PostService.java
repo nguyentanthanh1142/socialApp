@@ -10,14 +10,13 @@ import com.ntt.common_lib.event.PostUpdatedEvent;
 import com.ntt.post_service.dto.PageResponse;
 import com.ntt.post_service.dto.request.PostRequest;
 import com.ntt.post_service.dto.request.PostUpdateRequest;
-import com.ntt.post_service.dto.response.PostResponse;
-import com.ntt.post_service.dto.response.PostStatsResponse;
-import com.ntt.post_service.dto.response.UserProfileResponse;
+import com.ntt.post_service.dto.response.*;
 import com.ntt.post_service.enitity.Post;
 import com.ntt.post_service.enums.PostStatus;
 import com.ntt.post_service.exception.AppException;
 import com.ntt.post_service.exception.ErrorCode;
 import com.ntt.post_service.mapper.PostMapper;
+import com.ntt.post_service.repository.CommentRepository;
 import com.ntt.post_service.repository.PostRepository;
 import com.ntt.post_service.repository.httpclient.FileClient;
 import com.ntt.post_service.repository.httpclient.ProfileClient;
@@ -39,7 +38,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.File;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 @Service
@@ -54,6 +55,7 @@ public class PostService {
     FileClient fileClient;
     KafkaTemplate<String, Object> kafkaTemplate;
     LikeService likeService;
+    CommentRepository commentRepository;
     RedisTemplate<String, Object> redisTemplate;
 
     public PostResponse createPost(PostRequest request) {
@@ -98,13 +100,12 @@ public class PostService {
 
         try {
             userProfile = profileClient.getProfile(userId).getResult();
-            log.info("User profile : {}", userProfile);
         } catch (Exception e) {
             log.error("Error fetching user profile: {}", e.getMessage());
         }
         Sort sort = Sort.by("createDate").descending();
         Pageable pageable = PageRequest.of(page - 1, size, sort);
-        var pageData = postRepository.findAllByUserIdAndStatusNot(userId, PostStatus.DELETED,pageable);
+        var pageData = postRepository.findAllByUserIdAndStatusNot(userId, PostStatus.DELETED, pageable);
 
         String userName = userProfile != null ? userProfile.getUsername() : null;
 
@@ -128,8 +129,7 @@ public class PostService {
     }
 
     @Transactional
-    public PostResponse updatePost(PostUpdateRequest request)
-    {
+    public PostResponse updatePost(PostUpdateRequest request) {
         String userId = getCurrentUserId();
         Post post = postRepository.findById(request.getPostId())
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
@@ -147,16 +147,35 @@ public class PostService {
 
         post = postRepository.save(post);
 
-        List<FileResponse> postImages = new ArrayList<>();
+        List<FileResponse> listCurrentFiles = new ArrayList<>();
+        try {
+            listCurrentFiles = fileClient.getFilesByReferenceId(post.getId(), FileOwnerType.POST).getResult();
+        } catch (Exception e) {
+            log.error("Failed to fetch existing files for postId={}: {}", post.getId(), e.getMessage());
+        }
+
+        List<FileResponse> newUploadedFiles = new ArrayList<>();
         if (request.getFiles() != null && request.getFiles().length > 0) {
-            postImages = fileClient.uploadMedia(request.getFiles(), FileOwnerType.POST, post.getId()).getResult();
-        } else {
-            try {
-                postImages = fileClient.getFilesByReferenceId(post.getId(), FileOwnerType.POST).getResult();
-            } catch (Exception e) {
-                log.error("Failed to fetch existing files for updated postId={}: {}", post.getId(), e.getMessage());
+            newUploadedFiles = fileClient.uploadMedia(request.getFiles(), FileOwnerType.POST, post.getId()).getResult();
+        }
+
+        Set<String> keepUrls = new HashSet<>();
+        if (request.getExistingImageUrls() != null) keepUrls.addAll(request.getExistingImageUrls());
+        if (request.getExistingVideoUrls() != null) keepUrls.addAll(request.getExistingVideoUrls());
+
+        List<FileResponse> finalUpdateFiles = new ArrayList<>();
+        for (FileResponse oldFile : listCurrentFiles) {
+            if (keepUrls.contains(oldFile.getUrl())) {
+                finalUpdateFiles.add(oldFile);
+            } else {
+                try {
+                    fileClient.deleteFile(oldFile.getFileId());
+                } catch (Exception e) {
+                    log.error("Failed to delete orphaned file id={}: {}", oldFile.getFileId(), e.getMessage());
+                }
             }
         }
+        finalUpdateFiles.addAll(newUploadedFiles);
 
         PostUpdatedEvent updatedEvent = PostUpdatedEvent.builder()
                 .postId(post.getId())
@@ -164,13 +183,14 @@ public class PostService {
                 .content(post.getContent())
                 .createdAt(post.getCreateDate())
                 .privacy(post.getPrivacy())
-                .files(postImages) // Truyền đúng danh sách file (mới hoặc cũ được giữ lại)
+                .commentCount(post.getCommentCount())
+                .files(finalUpdateFiles)
                 .build();
 
         kafkaTemplate.send("post-updated", updatedEvent);
 
         var response = postMapper.ToPostResponse(post);
-        response.setFiles(postImages);
+        response.setFiles(finalUpdateFiles);
         response.setLikeCount(getLikeCountFromRedis(post.getId()));
         response.setLiked(isUserLikedFromRedis(post.getId(), userId));
         return response;
@@ -236,6 +256,103 @@ public class PostService {
         postResponse.setSaved(false);
         postResponse.setFiles(postImages);
         return postResponse;
+    }
+
+    @Transactional
+    public PostProfilePageResponse<PostProfileResponse> getPostsByUsername(String username, Double checkpoint,
+                                                                           int size) {
+        UserProfileResponse userProfile;
+        try {
+            userProfile = profileClient.getProfileByUsername(username).getResult();
+            if (userProfile == null || userProfile.getUserId() == null) {
+                throw new AppException(ErrorCode.PROFILE_NOT_FOUND);
+            }
+        } catch (Exception e) {
+            log.error("Error fetching user profile for username={}: {}", username, e.getMessage());
+            throw new AppException(ErrorCode.PROFILE_NOT_FOUND);
+        }
+
+        String targetUserId = userProfile.getUserId();
+        String currentUserId = getCurrentUserId();
+
+        boolean isOwner = targetUserId.equals(currentUserId);
+
+        List<Post> posts;
+        if (isOwner) {
+            if (checkpoint == null) {
+                posts = postRepository.findByUserIdAndStatusNotOrderByCreateDateDesc(
+                        targetUserId, PostStatus.DELETED, PageRequest.of(0, size + 1)
+                );
+            } else {
+                Instant checkpointInstant = Instant.ofEpochMilli(checkpoint.longValue());
+                posts = postRepository.findByUserIdAndStatusNotAndCreateDateLessThanOrderByCreateDateDesc(
+                        targetUserId, PostStatus.DELETED, checkpointInstant, PageRequest.of(0, size + 1)
+                );
+            }
+        } else {
+            if (checkpoint == null) {
+                posts = postRepository.findByUserIdAndPrivacyAndStatusNotOrderByCreateDateDesc(
+                        targetUserId, PostPrivacy.PUBLIC, PostStatus.DELETED, PageRequest.of(0, size + 1)
+                );
+            } else {
+                Instant checkpointInstant = Instant.ofEpochMilli(checkpoint.longValue());
+                posts = postRepository.findByUserIdAndPrivacyAndStatusNotAndCreateDateLessThanOrderByCreateDateDesc(
+                        targetUserId, PostPrivacy.PUBLIC, PostStatus.DELETED, checkpointInstant, PageRequest.of(0, size + 1)
+                );
+            }
+        }
+
+        boolean hasNext = false;
+        Double nextCheckpoint = null;
+        if(posts.size()>size)
+        {
+            hasNext = true;
+            posts.remove(posts.size() - 1);
+        }
+        if (!posts.isEmpty()) {
+            Post lastPost = posts.get(posts.size() - 1);
+            if (lastPost.getCreateDate() != null) {
+                nextCheckpoint = (double) lastPost.getCreateDate().toEpochMilli();
+            }
+        }
+
+        List<PostProfileResponse> postResponses = posts.stream().map(post -> {
+            List<FileResponse> postFiles = new ArrayList<>();
+            try {
+                postFiles = fileClient.getFilesByReferenceId(post.getId(), FileOwnerType.POST).getResult();
+            } catch (Exception e) {
+                log.error("Failed to fetch files for postId={}: {}", post.getId(), e.getMessage());
+            }
+
+            boolean isLiked = isUserLikedFromRedis(post.getId(), currentUserId);
+            Long likeCount = getLikeCountFromRedis(post.getId());
+            Long commentCount = post.getCommentCount();
+            List<PostAction> actions = availableActions(isOwner);
+
+            return PostProfileResponse.builder()
+                    .postId(post.getId())
+                    .userId(targetUserId)
+                    .username(userProfile.getUsername())
+                    .avatarUrl(userProfile.getAvatarUrl())
+                    .content(post.getContent())
+                    .createdAt(post.getCreateDate())
+                    .postPrivacy(post.getPrivacy())
+                    .liked(isLiked)
+                    .likeCount(likeCount)
+                    .saved(false)
+                    .isRead(false)
+                    .isMine(isOwner)
+                    .files(postFiles)
+                    .actions(actions)
+                    .commentCount(commentCount)
+                    .build();
+        }).toList();
+
+        return PostProfilePageResponse.<PostProfileResponse>builder()
+                .hasNext(hasNext)
+                .nextCheckpoint(nextCheckpoint)
+                .data(postResponses)
+                .build();
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -310,7 +427,6 @@ public class PostService {
     }
 
     private boolean isUserLikedFromRedis(String postId, String userId) {
-        Boolean liked = redisTemplate.opsForSet().isMember("post:likes:" + postId, userId);
-        return Boolean.TRUE.equals(liked);
+        return likeService.hasUserLiked(postId, userId);
     }
 }

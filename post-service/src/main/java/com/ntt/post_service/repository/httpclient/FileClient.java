@@ -21,4 +21,7 @@ public interface FileClient {
     @GetMapping("/media/{referenceId}")
     ApiResponse<List<FileResponse>> getFilesByReferenceId(@PathVariable("referenceId") String referenceId,
                                                           @RequestParam(required = false) FileOwnerType type);
+
+    @DeleteMapping("/media/{fileId}")
+    ApiResponse<String> deleteFile(@PathVariable("fileId") String fileId);
 }

@@ -10,4 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface ProfileClient {
     @GetMapping("/internal/users/{userId}")
     ApiResponse<UserProfileResponse> getProfile(@PathVariable("userId") String userId);
+
+    @GetMapping("/internal/users/username/{username}")
+    ApiResponse<UserProfileResponse> getProfileByUsername(@PathVariable("username") String username);
 }

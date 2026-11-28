@@ -2,7 +2,6 @@ package com.ntt.profile_service.controller;
 
 import com.ntt.common_lib.dto.ApiResponse;
 import com.ntt.profile_service.dto.request.OnboardingRequest;
-import com.ntt.profile_service.dto.request.SearchUserRequest;
 import com.ntt.profile_service.dto.request.UpdateProfileRequest;
 import com.ntt.profile_service.dto.response.UserProfileResponse;
 import com.ntt.profile_service.service.UserProfileService;
@@ -46,6 +45,13 @@ public class UserProfileController {
                 .build();
     }
 
+    @PutMapping("/coverAvatar")
+    ApiResponse<UserProfileResponse> updateCoverAvatar(@RequestParam MultipartFile[] file) throws IOException {
+        return ApiResponse.<UserProfileResponse>builder()
+                .result(userProfileService.updateCoverAvatar(file))
+                .build();
+    }
+
     @GetMapping("/popular")
     ApiResponse<List<UserProfileResponse>> getPopularProfiles() {
         return ApiResponse.<List<UserProfileResponse>>builder()
@@ -71,10 +77,10 @@ public class UserProfileController {
     {
         return userProfileService.getAllProfiles();
     }
-    @PostMapping("/users/search")
-    ApiResponse<List<UserProfileResponse>> search(@RequestBody SearchUserRequest request) {
+    @GetMapping("/search")
+    ApiResponse<List<UserProfileResponse>> search(@RequestParam String keyword) {
         return ApiResponse.<List<UserProfileResponse>>builder()
-                .result(userProfileService.search(request))
+                .result(userProfileService.search(keyword))
                 .build();
     }
 }

@@ -21,15 +21,20 @@ public class FeedResponse {
     String name;
     String content;
     Instant createdAt;
+    String username;
     PostPrivacy postPrivacy;
 
     boolean liked;
     Long likeCount;
+    Long commentCount;
     boolean saved;
     boolean isRead = false;
+    boolean isMine;
     Double score;
     List<FileResponse> files;
-
     List<PostAction> actions;
+
+    List<String> topics;
+    boolean toxic;
 }
 

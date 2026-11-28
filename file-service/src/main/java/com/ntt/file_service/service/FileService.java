@@ -41,6 +41,7 @@ public class FileService {
     FileManagementMapper fileManagementMapper;
     KafkaTemplate<String, String> kafkaTemplate;
 
+    @Transactional
     public List<FileResponse> uploadMedia(MultipartFile[] files, FileOwnerType ownerType, String referenceId) {
         String ownerId = SecurityContextHolder.getContext().getAuthentication().getName();
         List<FileResponse> responses = new ArrayList<>();
@@ -62,6 +63,7 @@ public class FileService {
                 FileManagement fileManagement = fileManagementMapper.toFileManagement(fileInfo);
                 fileManagement.setOwnerId(ownerId);
                 fileManagement.setOwnerType(ownerType);
+                fileManagement.setOriginalName(multipartFile.getOriginalFilename());
 
                 if (referenceId != null && !referenceId.isEmpty()) {
                     fileManagement.setReferenceId(referenceId);
@@ -153,6 +155,18 @@ public class FileService {
 
     public void publishFileDeleted(String fileId) {
         kafkaTemplate.send(TOPIC_FILE_DELETED, fileId);
+    }
+
+    public List<FileResponse> getProfileMedia(String ownerId) {
+
+        List<FileOwnerType> allowedTypes = List.of(
+                FileOwnerType.AVATAR,
+                FileOwnerType.PROFILE_COVER,
+                FileOwnerType.POST
+        );
+
+        List<FileManagement> fileManagements = fileManagementRepository.findByOwnerIdAndOwnerTypeIn(ownerId, allowedTypes);
+        return fileManagements.stream().map(this::toFileRespone).collect(Collectors.toList());
     }
 
     private FileResponse toFileRespone(FileManagement fileManagement){

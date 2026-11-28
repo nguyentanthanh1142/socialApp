@@ -11,4 +11,6 @@ import java.util.List;
 public interface FileManagementRepository extends MongoRepository<FileManagement, String> {
 
     List<FileManagement> findByReferenceIdAndOwnerType(String referenceId, FileOwnerType ownerType);
+
+    List<FileManagement> findByOwnerIdAndOwnerTypeIn(String ownerId, List<FileOwnerType> ownerTypes);
 }

@@ -36,12 +36,6 @@ public class PostEventListener {
             return;
         }
 
-        var author = userProfileCache.getAuthor(event.getUserId());
-        if(author == null) {
-            log.warn("Missing author cache for user {}", event.getUserId());
-            return;
-        }
-
         CachedPostDTO cachedPostDTO = CachedPostDTO.builder()
                 .id(event.getPostId())
                 .createdAt(event.getCreatedAt())
@@ -49,8 +43,8 @@ public class PostEventListener {
                 .content(event.getContent())
                 .postsOwnerType(PostOwnerType.USER)
                 .ownerId(event.getUserId())
-                .author(author)
                 .privacy(event.getPrivacy())
+                .commentCount(0L)
                 .build();
 
          feedCache.pushToFollowersFeed(event.getUserId(), cachedPostDTO);
@@ -62,13 +56,7 @@ public class PostEventListener {
     )
     public void handlePostUpdated(PostUpdatedEvent event) {
         if(event.getUserId() == null || event.getPostId() == null) {
-            log.warn("Missing userId or postId in PostCreatedEvent: {}", event);
-            return;
-        }
-
-        var author = userProfileCache.getAuthor(event.getUserId());
-        if(author == null) {
-            log.warn("Missing author cache for user {}", event.getUserId());
+            log.warn("Missing userId or postId in PostUpdatedEvent: {}", event);
             return;
         }
 
@@ -79,8 +67,8 @@ public class PostEventListener {
                 .content(event.getContent())
                 .postsOwnerType(PostOwnerType.USER)
                 .ownerId(event.getUserId())
-                .author(author)
                 .privacy(event.getPrivacy())
+                .commentCount(event.getCommentCount() != null ? event.getCommentCount() : 0L)
                 .build();
 
         feedCache.updateCachedPost(cachedPostDTO);

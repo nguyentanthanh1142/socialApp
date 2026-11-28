@@ -38,20 +38,7 @@ public class UserProfileCacheImpl implements UserProfileCache {
     @Override
     public void putUserProfile(UserProfileDTO userProfile) {
         userProfileRedisTemplate.opsForValue().set(USER_PROFILE_KEY + userProfile.getUserId(), userProfile, TTL);
-        log.info("Put user profile into Redis: userId={}, name={}", userProfile.getUserId(), userProfile.getName());
-    }
-
-    public AuthorDTO getAuthor(String userId)
-    {
-        UserProfileDTO profile = getFromCacheOrLoad(userId);
-            if (profile == null) return null;
-        return AuthorDTO.builder()
-                .id(profile.getUserId())
-                .username(profile.getName())
-                .firstName(profile.getFirstName())
-                .lastName(profile.getLastName())
-                .avatarUrl(profile.getAvatarUrl())
-                .build();
+        log.info("Put user profile into Redis: userId={}, name={}", userProfile.getUserId(), userProfile.getUsername());
     }
 
     private UserProfileDTO getFromCacheOrLoad(String userId)
@@ -73,7 +60,7 @@ public class UserProfileCacheImpl implements UserProfileCache {
             UserProfileResponse profile = profileClient.getProfile(userId).getResult();
             if (profile == null) return getFallbackProfile(userId);
 
-            UserProfileDTO userProfileDTO = maptoDTO(profile);
+            UserProfileDTO userProfileDTO = mapToDTO(profile);
 
             userProfileRedisTemplate.opsForValue().set(key, userProfileDTO, TTL);
             return userProfileDTO;
@@ -85,13 +72,13 @@ public class UserProfileCacheImpl implements UserProfileCache {
         }
     }
 
-    private UserProfileDTO maptoDTO(UserProfileResponse profile)
+    private UserProfileDTO mapToDTO(UserProfileResponse profile)
     {
         return UserProfileDTO.builder()
                 .userId(profile.getUserId())
                 .firstName(profile.getFirstname())
                 .lastName(profile.getLastname())
-                .name(profile.getUsername())
+                .username(profile.getUsername())
                 .avatarUrl(profile.getAvatar())
                 .build();
     }
@@ -100,7 +87,9 @@ public class UserProfileCacheImpl implements UserProfileCache {
     {
         return UserProfileDTO.builder()
                 .userId(userId)
-                .name("Người dùng")
+                .username("Người dùng")
+                .firstName("Người dùng")
+                .lastName("Người dùng")
                 .avatarUrl(null)
                 .build();
     }

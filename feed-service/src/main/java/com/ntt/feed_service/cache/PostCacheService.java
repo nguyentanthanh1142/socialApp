@@ -1,9 +1,7 @@
 package com.ntt.feed_service.cache;
 
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ntt.common_lib.dto.CachedPostDTO;
-import com.ntt.common_lib.dto.UserProfileDTO;
 import com.ntt.common_lib.enums.PostOwnerType;
 import com.ntt.feed_service.dto.response.PostResponse;
 import com.ntt.feed_service.repository.httpClient.PostClient;
@@ -25,7 +23,6 @@ public class PostCacheService {
 
     RedisTemplate<String, CachedPostDTO> redisTemplate;
     PostClient postClient;
-    UserProfileCacheImpl userProfileCache;
     ObjectMapper objectMapper;
 
     private static final String POST_KEY_PREFIX = "cached_post:";
@@ -55,7 +52,8 @@ public class PostCacheService {
                     .postsOwnerType(PostOwnerType.USER)
                     .ownerId(post.getUserId())
                     .content(post.getContent())
-                    .author(userProfileCache.getAuthor(post.getUserId()))
+                    .privacy(post.getPrivacy())
+                    .commentCount(post.getCommentCount())
                     .build();
             redisTemplate.opsForValue().set(key, cachedPostDTO, TTL);
             return cachedPostDTO;

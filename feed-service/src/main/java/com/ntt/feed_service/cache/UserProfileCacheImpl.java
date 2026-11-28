@@ -31,8 +31,6 @@ public class UserProfileCacheImpl implements UserProfileCache {
     private static final String USER_PROFILE_KEY = "user:profile:";
     private static final Duration TTL = Duration.ofMinutes(30);
 
-
-
     @Override
     public UserProfileDTO getUserProfile(String userId) {
        return getFromCacheOrLoad(userId);
@@ -41,27 +39,13 @@ public class UserProfileCacheImpl implements UserProfileCache {
     @Override
     public void putUserProfile(UserProfileDTO userProfile) {
         userProfileRedisTemplate.opsForValue().set(USER_PROFILE_KEY + userProfile.getUserId(), userProfile, TTL);
-        log.info("Put user profile into Redis: userId={}, name={}", userProfile.getUserId(), userProfile.getName());
-    }
-
-    public AuthorDTO getAuthor(String userId)
-    {
-        UserProfileDTO profile = getFromCacheOrLoad(userId);
-        if (profile == null) return null;
-        return AuthorDTO.builder()
-                .id(profile.getUserId())
-                .username(profile.getName())
-                .firstName(profile.getFirstName())
-                .lastName(profile.getLastName())
-                .avatarUrl(profile.getAvatarUrl())
-                .build();
+        log.info("Put user profile into Redis: userId={}, name={}", userProfile.getUserId(), userProfile.getUsername());
     }
 
     private UserProfileDTO getFromCacheOrLoad(String userId)
     {
         String key = USER_PROFILE_KEY + userId;
         Object profileCache = userProfileRedisTemplate.opsForValue().get(key);
-
 
         if(profileCache != null) {
             if (profileCache instanceof UserProfileDTO dto) {
@@ -71,7 +55,6 @@ public class UserProfileCacheImpl implements UserProfileCache {
                 return objectMapper.convertValue(profileCache, UserProfileDTO.class);
             }
         }
-
         try
         {
             UserProfileResponse profile = profileClient.getProfile(userId).getResult();
@@ -81,7 +64,8 @@ public class UserProfileCacheImpl implements UserProfileCache {
                     .userId(profile.getUserId())
                     .firstName(profile.getFirstname())
                     .lastName(profile.getLastname())
-                    .name(profile.getUsername())
+                    .username(profile.getUsername())
+                    .fullName(profile.getUsername())
                     .avatarUrl(profile.getAvatar())
                     .build();
 

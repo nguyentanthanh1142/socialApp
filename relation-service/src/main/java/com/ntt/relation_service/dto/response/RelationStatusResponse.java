@@ -19,4 +19,10 @@ public class RelationStatusResponse {
     boolean isBlocked;
     String updatedAt;
     List<RelationAction> availableActions;
+
+    String fullName;
+    String avatarUrl;
+    String coverUrl;
+    String bio;
+    int mutualFriendsCount;
 }

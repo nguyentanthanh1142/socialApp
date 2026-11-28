@@ -50,7 +50,6 @@ public class PostCacheService {
                     .postsOwnerType(PostOwnerType.USER)
                     .ownerId(post.getUserId())
                     .content(post.getContent())
-                    .author(userProfileCache.getAuthor(post.getUserId()))
                     .build();
             redisTemplate.opsForValue().set(key, cachedPostDTO, TTL);
             return cachedPostDTO;

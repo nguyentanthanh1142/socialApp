@@ -1,5 +1,6 @@
 package com.ntt.profile_service.dto.request;
 
+import com.ntt.common_lib.constant.Gender;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -24,4 +25,5 @@ public class UpdateProfileRequest {
     String country;
 
     LocalDate birthday;
+    Integer gender;
 }

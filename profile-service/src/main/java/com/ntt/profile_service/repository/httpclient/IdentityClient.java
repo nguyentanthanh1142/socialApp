@@ -1,7 +1,7 @@
 package com.ntt.profile_service.repository.httpclient;
 
 import com.ntt.common_lib.dto.ApiResponse;
-import com.ntt.common_web.InternalFeignConfiguration;
+import com.ntt.common_web.internal.InternalFeignConfiguration;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PutMapping;
 

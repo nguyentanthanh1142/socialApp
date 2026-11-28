@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.neo4j.driver.exceptions.NoSuchRecordException;
+import org.springframework.data.domain.Limit;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -34,6 +35,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 @Service
@@ -98,6 +100,12 @@ public class UserProfileService {
                 .orElseThrow(() -> new AppException(ErrorCode.PROFILE_NOT_FOUND));
         return userProfileMapper.toUserProfileResponse(userProfile);
     }
+    @Transactional(readOnly = true)
+    public UserProfileResponse getByUsername(String username) {
+        UserProfile userProfile = userProfileRepository.findByUsername(username)
+                .orElseThrow(() -> new AppException(ErrorCode.PROFILE_NOT_FOUND));
+        return userProfileMapper.toUserProfileResponse(userProfile);
+    }
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
@@ -106,53 +114,27 @@ public class UserProfileService {
         return userProfiles.stream().map(userProfileMapper::toUserProfileResponse).collect(Collectors.toList());
     }
 
+    @Transactional
     public UserProfileResponse updateAvatar(MultipartFile[] file) throws IOException {
-        if (file == null || file.length == 0 || file[0].isEmpty()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST);
-        }
-        String userId = getCurrentUserId();
-
-        var response = fileClient.uploadMedia(file, FileOwnerType.AVATAR, userId);
-        if (response == null || response.getResult() == null || response.getResult().isEmpty()) {
-            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
-        }
-
-        FileResponse uploadedFile = response.getResult().getFirst();
-        String avatarUrl = uploadedFile.getUrl();
-        String fileId = uploadedFile.getFileId();
-
-        try {
-            UserProfile userProfile = transactionTemplate.execute(status -> {
-                UserProfile profile = userProfileRepository.findByUserId(userId)
-                        .orElseThrow(() -> new AppException(ErrorCode.PROFILE_NOT_FOUND));
-                profile.setAvatarUrl(avatarUrl);
-                return userProfileRepository.save(profile);
-            });
-
-            syncUserProfileToCache(userProfile);
-            publishProfileUpdated(userProfile);
+        return updateProfileMedia(file, FileOwnerType.AVATAR, (profile, url) -> {
+            profile.setAvatarUrl(url);
 
             UserAvatarUpdatedEvent event = UserAvatarUpdatedEvent.builder()
-                    .userId(userId)
-                    .name(userProfile.getUsername())
-                    .avatarUrl(avatarUrl)
+                    .userId(profile.getUserId())
+                    .name(profile.getUsername())
+                    .avatarUrl(url)
                     .updatedAt(java.time.Instant.now())
                     .build();
-
             kafkaTemplate.send("user-avatar-updated-topic", event);
-
-            return userProfileMapper.toUserProfileResponse(userProfile);
-
-        } catch (Exception e) {
-            log.error("Failed to save profile or send event, rolling back file: {}", fileId, e);
-            try {
-                fileClient.deleteFile(fileId);
-            } catch (Exception deleteEx) {
-                log.error("Failed to cleanup file: {}", fileId, deleteEx);
-            }
-            throw e;
-        }
+        });
     }
+
+
+    @Transactional
+    public UserProfileResponse updateCoverAvatar(MultipartFile[] file) throws IOException {
+        return updateProfileMedia(file, FileOwnerType.PROFILE_COVER, UserProfile::setCoverUrl);
+    }
+
 
     @Transactional
     public UserProfile saveAvatarToDb(String userId, String avatarUrl) {
@@ -164,11 +146,13 @@ public class UserProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserProfileResponse> search(SearchUserRequest request) {
-        String userId = getCurrentUserId();
-        List<UserProfile> userProfiles = userProfileRepository.findAllByUsernameLike(request.getKeyword());
+    public List<UserProfileResponse> search(String keyword) {
+        String currentUserId = getCurrentUserId();
+
+        List<UserProfile> userProfiles = userProfileRepository.searchProfiles(keyword, Limit.of(20));
+
         return userProfiles.stream()
-                .filter(userProfile -> !userProfile.getUserId().equals(userId))
+                .filter(profile -> !profile.getUserId().equals(currentUserId))
                 .map(userProfileMapper::toUserProfileResponse)
                 .collect(Collectors.toList());
     }
@@ -277,9 +261,12 @@ public class UserProfileService {
     }
 
     private void syncUserProfileToCache(UserProfile userProfile) {
+        String fullName = (userProfile.getFirstName() != null ? userProfile.getFirstName() : "") +
+                " " + (userProfile.getLastName() != null ? userProfile.getLastName() : "");
         UserProfileDTO cacheDto = UserProfileDTO.builder()
                 .userId(userProfile.getUserId())
-                .name(userProfile.getUsername())
+                .username(userProfile.getUsername())
+                .fullName(fullName.trim().isEmpty() ? userProfile.getUsername() : fullName.trim())
                 .firstName(userProfile.getFirstName())
                 .lastName(userProfile.getLastName())
                 .avatarUrl(userProfile.getAvatarUrl())
@@ -291,5 +278,59 @@ public class UserProfileService {
 
     private String getCurrentUserId() {
         return SecurityContextHolder.getContext().getAuthentication().getName();
+    }
+
+    public UserProfileResponse updateProfileMedia(MultipartFile[] file,
+                                                  FileOwnerType ownerType,
+                                                  BiConsumer<UserProfile, String> mediaConsumer) throws IOException {
+        if (file == null || file.length == 0 || file[0].isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        String userId = getCurrentUserId();
+
+        var response = fileClient.uploadMedia(file, ownerType, userId);
+        if (response == null || response.getResult() == null || response.getResult().isEmpty()) {
+            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
+        }
+
+        FileResponse uploadedFile = response.getResult().getFirst();
+        String mediaUrl = uploadedFile.getUrl();
+        String fileId = uploadedFile.getFileId();
+
+        try {
+            UserProfile userProfile = transactionTemplate.execute(status -> {
+                UserProfile profile = userProfileRepository.findByUserId(userId)
+                        .orElseThrow(() -> new AppException(ErrorCode.PROFILE_NOT_FOUND));
+                mediaConsumer.accept(profile, mediaUrl);
+                return userProfileRepository.save(profile);
+            });
+
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    syncUserProfileToCache(userProfile);
+                    publishProfileUpdated(userProfile);
+                }
+            });
+
+            return userProfileMapper.toUserProfileResponse(userProfile);
+
+        } catch (Exception e) {
+            log.error("Failed to save profile or send event, rolling back file: {}", fileId, e);
+            try {
+                fileClient.deleteFile(fileId);
+            } catch (Exception deleteEx) {
+                log.error("Failed to cleanup file: {}", fileId, deleteEx);
+            }
+            throw e;
+        }
+    }
+    @Transactional(readOnly = true)
+    public void warmUpCacheForAllUsers() {
+        List<UserProfile> allProfiles = userProfileRepository.findAll();
+        for (UserProfile profile : allProfiles) {
+            syncUserProfileToCache(profile);
+        }
+        log.info("Warmed up cache for {} users successfully!", allProfiles.size());
     }
 }

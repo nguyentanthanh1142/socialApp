@@ -79,7 +79,7 @@ public class UserProfileCacheImpl implements UserProfileCache {
 
         if (cachedUserId != null) {
             String userId = cachedUserId.toString();
-            return getUserProfile(userId); // Tận dụng lại hàm chuẩn ở trên
+            return getUserProfile(userId);
         }
 
         try {

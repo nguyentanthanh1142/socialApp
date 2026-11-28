@@ -37,4 +37,11 @@ public class InternalUserProfileController {
                 .result(userProfileService.getProfilesByIds(request))
                 .build();
     }
+    @GetMapping("/users/username/{username}")
+    ApiResponse<UserProfileResponse> getProfileByUsername(@PathVariable("username") String username)
+    {
+        return ApiResponse.<UserProfileResponse>builder()
+                .result(userProfileService.getByUsername(username))
+                .build();
+    }
 }

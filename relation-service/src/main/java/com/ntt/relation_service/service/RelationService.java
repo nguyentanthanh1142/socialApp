@@ -100,7 +100,7 @@ public class RelationService {
         String userId = getCurrentUserId();
 
         Relation relation = relationRepository.findById(relationId)
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+                .or(() -> relationRepository.findByParticipantsHash(relationId)).or(() -> relationRepository.findByParticipantsHash(generateConversationHash(userId, relationId))).orElseThrow(() -> new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND));
 
         if (status == RelationStatus.ACCEPTED || status == RelationStatus.REJECTED) {
             if (relation.getStatus() != RelationStatus.PENDING) {
@@ -113,7 +113,7 @@ public class RelationService {
 
         boolean isParticipant = relation.getParticipants().stream().anyMatch(participant -> participant.getUserId().equals(userId));
         if (!isParticipant) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(ErrorCode.ACTION_NOT_ALLOWED);
         }
 
         if (relation.getType().equals(RelationType.FRIEND)) {
@@ -136,8 +136,36 @@ public class RelationService {
         return relations.stream().map(this::toRelationResponse).toList();
     }
 
-    public RelationStatusResponse getRelationshipStatusForCurrentUser(String targetId) {
-        return getRelationshipStatus(getCurrentUserId(), targetId);
+    public RelationStatusResponse getRelationshipStatusForCurrentUser(String targetUserId) {
+        String userId = getCurrentUserId();
+        String relationHash = generateConversationHash(userId, targetUserId);
+
+        var profileResponse = profileClient.getProfiles(List.of(targetUserId));
+        UserProfileResponse targetProfile = null;
+        if (profileResponse != null && profileResponse.getResult() != null && !profileResponse.getResult().isEmpty()) {
+            targetProfile = profileResponse.getResult().stream()
+                    .filter(p -> p.getUserId().equals(targetUserId))
+                    .findFirst()
+                    .orElse(null);
+        }
+
+        final UserProfileResponse finalTargetProfile = targetProfile;
+
+        return relationRepository.findByParticipantsHash(relationHash)
+                .map(relation -> toRelationStatusResponseWithProfile(relation, userId, targetUserId, finalTargetProfile))
+                .orElseGet(() -> RelationStatusResponse.builder()
+                        .targetUserId(targetUserId)
+                        .status(RelationStatus.NONE)
+                        .isIssuer(false)
+                        .isFollowing(false)
+                        .isBlocked(false)
+                        .availableActions(List.of(RelationAction.SEND_REQUEST, RelationAction.BLOCK))
+                        .fullName(finalTargetProfile != null ? buildFullName(finalTargetProfile.getFirstName(), finalTargetProfile.getLastName(), finalTargetProfile.getUsername()) : "")
+                        .avatarUrl(finalTargetProfile != null ? finalTargetProfile.getAvatarUrl() : "")
+                        .coverUrl(finalTargetProfile != null ? finalTargetProfile.getCoverUrl() : null)
+                        .bio(finalTargetProfile != null ? finalTargetProfile.getBio() : null)
+                        .mutualFriendsCount(0)
+                        .build());
     }
 
     public RelationResponse updateRelationWithTarget(String targetUserId, RelationStatus status) {
@@ -513,5 +541,28 @@ public class RelationService {
             throw new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND);
         }
         return result;
+    }
+    private RelationStatusResponse toRelationStatusResponseWithProfile(Relation relation, String viewerId, String targetId, UserProfileResponse targetProfile) {
+        boolean isIssuer = relation.getOwnerId() != null
+                ? viewerId.equals(relation.getOwnerId())
+                : (relation.getParticipants() != null && !relation.getParticipants().isEmpty()
+                && viewerId.equals(relation.getParticipants().getFirst().getUserId()));
+
+        RelationStatus status = Optional.ofNullable(relation.getStatus()).orElse(RelationStatus.NONE);
+
+        return RelationStatusResponse.builder()
+                .targetUserId(targetId)
+                .status(status)
+                .isIssuer(isIssuer)
+                .isFollowing(status == RelationStatus.ACCEPTED)
+                .isBlocked(status == RelationStatus.BLOCKED)
+                .updatedAt(relation.getModifiedDate() != null ? relation.getModifiedDate().toString() : null)
+                .availableActions(availableActions(status, isIssuer))
+                .fullName(targetProfile != null ? buildFullName(targetProfile.getFirstName(), targetProfile.getLastName(), targetProfile.getUsername()) : "")
+                .avatarUrl(targetProfile != null ? targetProfile.getAvatarUrl() : "")
+                .coverUrl(targetProfile != null ? targetProfile.getCoverUrl() : null)
+                .bio(targetProfile != null ? targetProfile.getBio() : null)
+                .mutualFriendsCount(0)
+                .build();
     }
 }

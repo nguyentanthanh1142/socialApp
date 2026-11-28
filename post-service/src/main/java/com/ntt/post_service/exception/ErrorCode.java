@@ -17,6 +17,12 @@ public enum ErrorCode {
     POST_NOT_FOUND(80400, "Post not found", HttpStatus.NOT_FOUND),
     POST_ALREADY_DELETED(80401, "Post is already deleted", HttpStatus.BAD_REQUEST),
     POST_ACCESS_DENIED(80402, "Access denied to this post content", HttpStatus.FORBIDDEN),
+    PROFILE_NOT_FOUND(80403, "User profile not found", HttpStatus.NOT_FOUND),
+
+    INVALID_FILE_FORMAT(80500, "Invalid file format. Only images and short videos are allowed", HttpStatus.BAD_REQUEST),
+    VIDEO_TOO_LARGE(80501, "Video size exceeds the maximum allowed limit (25MB)", HttpStatus.BAD_REQUEST),
+
+    COMMENT_NOT_FOUND(80600, "Comment not found", HttpStatus.NOT_FOUND),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

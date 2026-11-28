@@ -1,6 +1,7 @@
 package com.ntt.profile_service.dto.request;
 
 
+import com.ntt.common_lib.constant.Gender;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -21,4 +22,6 @@ public class ProfileCreationRequest {
     String email;
     String username;
     String avatar;
+    @Builder.Default
+    int gender = Gender.UNKNOWN;
 }
