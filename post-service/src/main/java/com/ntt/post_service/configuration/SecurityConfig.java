@@ -1,5 +1,6 @@
 package com.ntt.post_service.configuration;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -16,22 +17,30 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final String[] publicEndpoints = {
-            "/email/send",
-            "/*",
+    private static final String[] PUBLIC_ENDPOINTS = {
             "/actuator/**",
-            "/posts/*/posts",
-            "/post/actuator/**"
+            "/post/actuator/**",
+            "/posts/*/posts"
     };
 
-    private final String[] swaggerEndpoints = {
-            "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
+    private static final String[] SWAGGER_ENDPOINTS = {
+            "/v3/api-docs/**",
+            "/swagger-ui/**",
+            "/swagger-ui.html"
     };
 
     private final CustomerJwtDecoder customerJwtDecoder;
+    private final ObjectMapper objectMapper;
 
-    public SecurityConfig(CustomerJwtDecoder customerJwtDecoder) {
+    public SecurityConfig(CustomerJwtDecoder customerJwtDecoder,ObjectMapper objectMapper) {
         this.customerJwtDecoder = customerJwtDecoder;
+        this.objectMapper = objectMapper;
+    }
+
+
+    @Bean
+    public JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint() {
+        return new JwtAuthenticationEntryPoint(objectMapper);
     }
 
     @Bean
@@ -39,14 +48,15 @@ public class SecurityConfig {
 
         httpSecurity
                 .authorizeHttpRequests(request -> request
-                        .requestMatchers(publicEndpoints).permitAll()
-                        .requestMatchers(swaggerEndpoints).permitAll()
+                        .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(SWAGGER_ENDPOINTS).permitAll()
                         .anyRequest().authenticated());
 
-        httpSecurity.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
+        httpSecurity.oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwtConfigurer -> jwtConfigurer
                         .decoder(customerJwtDecoder)
                         .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                .authenticationEntryPoint(new JwtAuthenticationEntryPoint()));
+                .authenticationEntryPoint(jwtAuthenticationEntryPoint()));
 
         httpSecurity.csrf(AbstractHttpConfigurer::disable);
         return httpSecurity.build();

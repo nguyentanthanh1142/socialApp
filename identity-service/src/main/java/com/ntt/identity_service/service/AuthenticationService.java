@@ -1,52 +1,66 @@
 package com.ntt.identity_service.service;
 
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.Year;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
-
-import com.ntt.common_lib.event.UserCreationEvent;
-import com.ntt.event.dto.NotificationEvent;
-import com.ntt.identity_service.constant.PredefindRole;
-import com.ntt.identity_service.dto.request.*;
-import com.ntt.identity_service.dto.response.VerifyEmailResponse;
-import com.ntt.identity_service.entity.Role;
-import com.ntt.identity_service.repository.VerificationTokenRepository;
-import com.ntt.identity_service.repository.httpClient.OutboundIdentityClient;
-import com.ntt.identity_service.repository.httpClient.OutboundUserClient;
-import com.ntt.identity_service.repository.httpClient.ProfileClient;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.util.CollectionUtils;
-
-import com.nimbusds.jose.*;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSObject;
+import com.nimbusds.jose.JWSVerifier;
+import com.nimbusds.jose.Payload;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import com.ntt.identity_service.dto.response.AuthenticationResponse;
+import com.ntt.common_lib.event.UserCreationEvent;
+import com.ntt.event.dto.NotificationEvent;
+import com.ntt.identity_service.constant.PredefindRole;
+import com.ntt.identity_service.dto.request.AuthenticationRequest;
+import com.ntt.identity_service.dto.request.ExchangeTokenRequest;
+import com.ntt.identity_service.dto.request.IntrospectRequest;
+import com.ntt.identity_service.dto.request.LogoutRequest;
+import com.ntt.identity_service.dto.request.ProfileCreationRequest;
+import com.ntt.identity_service.dto.request.RefreshRequest;
+import com.ntt.identity_service.dto.request.ResendVerificationRequest;
+import com.ntt.identity_service.dto.request.UserCreationRequest;
 import com.ntt.identity_service.dto.response.AuthCheckResponse;
+import com.ntt.identity_service.dto.response.AuthenticationResponse;
 import com.ntt.identity_service.dto.response.IntrospectResponse;
 import com.ntt.identity_service.dto.response.UserResponse;
+import com.ntt.identity_service.dto.response.VerifyEmailResponse;
 import com.ntt.identity_service.entity.InvalidatedToken;
+import com.ntt.identity_service.entity.Role;
 import com.ntt.identity_service.entity.User;
 import com.ntt.identity_service.enums.UserStatus;
 import com.ntt.identity_service.exception.AppException;
 import com.ntt.identity_service.exception.ErrorCode;
+import com.ntt.identity_service.mapper.UserMapper;
 import com.ntt.identity_service.repository.InvalidatedTokenRepository;
 import com.ntt.identity_service.repository.UserRepository;
-import com.ntt.identity_service.mapper.UserMapper;
-
+import com.ntt.identity_service.repository.httpClient.OutboundIdentityClient;
+import com.ntt.identity_service.repository.httpClient.OutboundUserClient;
+import com.ntt.identity_service.repository.httpClient.ProfileClient;
+import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.Year;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.StringJoiner;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 @Slf4j
 @Service
@@ -61,9 +75,9 @@ public class AuthenticationService {
     ProfileClient profileClient;
     TokenService tokenService;
     UserService userService;
-    VerificationTokenRepository verificationTokenRepository;
     UserMapper userMapper;
     KafkaTemplate<String, Object> kafkaTemplate;
+    PasswordEncoder passwordEncoder;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -110,7 +124,7 @@ public class AuthenticationService {
         }
 
         String userId = null;
-        if (isValid && signedJWT.getJWTClaimsSet() != null) {
+        if (isValid && signedJWT != null && signedJWT.getJWTClaimsSet() != null) {
             userId = signedJWT.getJWTClaimsSet().getSubject();
         }
 
@@ -121,9 +135,6 @@ public class AuthenticationService {
     }
 
     public AuthenticationResponse authenticated(AuthenticationRequest request) {
-
-        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
-
         var user = userRepository
                 .findByUsernameOrEmail(request.getUsername())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
@@ -152,27 +163,27 @@ public class AuthenticationService {
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
         try {
             var signToken = verifyToken(request.getToken(), true);
-
             String jit = signToken.getJWTClaimsSet().getJWTID();
-
-            Instant expiration = signToken.getJWTClaimsSet().getExpirationTime().toInstant();
-            InvalidatedToken invalidatedToken =
-                    InvalidatedToken.builder().id(jit).expiryTime(Date.from(expiration)).build();
-
-            invalidatedTokenRepository.save(invalidatedToken);
+            Date expirationDate = signToken.getJWTClaimsSet().getExpirationTime();
+            if (jit != null && expirationDate != null) {
+                InvalidatedToken invalidatedToken = InvalidatedToken.builder()
+                        .id(jit)
+                        .expiryTime(expirationDate)
+                        .build();
+                invalidatedTokenRepository.save(invalidatedToken);
+            }
         } catch (AppException e) {
-            log.info("Token already expired");
+            log.info("Logout token skipped: {}", e.getErrorCode());
         }
     }
+
     public UserResponse seedUser(String seederKey, UserCreationRequest request) {
         if (!seederKeyConfig.equals(seederKey)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
 
         User user = userService.seedUser(request);
-
         sendUserCreationEvent(user);
-
         return userMapper.toUserResponse(user);
     }
 
@@ -182,41 +193,66 @@ public class AuthenticationService {
         var jit = signJWT.getJWTClaimsSet().getJWTID();
         var expiryTime = signJWT.getJWTClaimsSet().getExpirationTime();
 
-        InvalidatedToken invalidatedToken =
-                InvalidatedToken.builder().id(jit).expiryTime(expiryTime).build();
+        if (jit != null && expiryTime != null) {
+            InvalidatedToken invalidatedToken = InvalidatedToken.builder()
+                    .id(jit)
+                    .expiryTime(expiryTime)
+                    .build();
+            invalidatedTokenRepository.save(invalidatedToken);
+        }
 
-        invalidatedTokenRepository.save(invalidatedToken);
+        var subject = signJWT.getJWTClaimsSet().getSubject();
+        if (subject == null || subject.isBlank()) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
 
-        var username = signJWT.getJWTClaimsSet().getSubject();
         var user = userRepository
-                .findByUsername(username)
+                .findById(subject)
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
 
-        var token = generateToken(user);
+        if (user.getStatus() == UserStatus.BANNED) {
+            throw new AppException(ErrorCode.USER_BANNED);
+        }
 
+        var token = generateToken(user);
         return AuthenticationResponse.builder().token(token).authenticated(true).build();
     }
 
     private SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
-        JWSVerifier verifier = new MACVerifier(signerKey.getBytes());
+        if (token == null || token.isBlank()) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
 
+        JWSVerifier verifier = new MACVerifier(signerKey.getBytes(StandardCharsets.UTF_8));
         SignedJWT signedJWT = SignedJWT.parse(token);
 
-        Instant issueTime = signedJWT.getJWTClaimsSet().getIssueTime().toInstant();
+        JWTClaimsSet claimsSet = signedJWT.getJWTClaimsSet();
+        Date issueDate = claimsSet.getIssueTime();
+        Date expirationDate = claimsSet.getExpirationTime();
+        if (issueDate == null || expirationDate == null) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        if (!signedJWT.verify(verifier)) {
+            log.warn("Invalid JWT signature for jwtId={}", claimsSet.getJWTID());
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
 
         Instant expiryTime = isRefresh
-                ? issueTime.plus(refreshDuration, ChronoUnit.SECONDS)
-                : signedJWT.getJWTClaimsSet().getExpirationTime().toInstant();
+                ? issueDate.toInstant().plus(refreshDuration, ChronoUnit.SECONDS)
+                : expirationDate.toInstant();
 
-        var verified = signedJWT.verify(verifier);
-        if (!(verified && expiryTime.isAfter(Instant.now()))) {
-            log.info("Token expired.");
+        if (!expiryTime.isAfter(Instant.now())) {
+            log.info("Token expired for jwtId={}", claimsSet.getJWTID());
             throw new AppException(ErrorCode.TOKEN_EXPIRED);
         }
-        if (invalidatedTokenRepository.existsById(signedJWT.getJWTClaimsSet().getJWTID())) {
-            log.info("Token invalidated JWTID: {}", signedJWT.getJWTClaimsSet().getJWTID());
-            throw new AppException(ErrorCode.UNAUTHORIZED);
+
+        String jit = claimsSet.getJWTID();
+        if (jit != null && invalidatedTokenRepository.existsById(jit)) {
+            log.info("Token invalidated JWTID: {}", jit);
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
+
         return signedJWT;
     }
 
@@ -236,7 +272,7 @@ public class AuthenticationService {
         JWSObject jwsObject = new JWSObject(header, payload);
 
         try {
-            jwsObject.sign(new MACSigner(signerKey.getBytes()));
+            jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
             return jwsObject.serialize();
         } catch (JOSEException e) {
             log.error("JWT serialization failed", e);
@@ -266,7 +302,6 @@ public class AuthenticationService {
                 .grantType(GRANT_TYPE)
                 .redirectUri(redirectUrl)
                 .build());
-
 
         var userInfo = outboundUserClient.exchangeToken("json", response.getAccessToken());
 
@@ -320,7 +355,6 @@ public class AuthenticationService {
     }
 
     public VerifyEmailResponse verifyEmail(String token) {
-
         log.info("Verify Email: {}", token);
         var userId = tokenService.verifyToken(token);
         if (userId == null) throw new AppException(ErrorCode.TOKEN_INVALID);
@@ -337,7 +371,6 @@ public class AuthenticationService {
         tokenService.invalidToken(token);
         return VerifyEmailResponse.builder().verified(true).build();
     }
-
 
     public AuthCheckResponse checkAuth(String userId) {
         User user = userRepository.findById(userId).orElse(null);
@@ -358,22 +391,20 @@ public class AuthenticationService {
                 .build();
     }
 
-    public UserResponse createUser(UserCreationRequest request)
-    {
+    public UserResponse createUser(UserCreationRequest request) {
         User user = userService.createUser(request);
 
         var token = tokenService.generateVerificationToken(user.getId());
         log.info("Verification token generated for userId: {}", user.getId());
 
-//        sendVerificationKafkaEvent(user, token);
         sendUserCreationEvent(user);
         return userMapper.toUserResponse(user);
     }
 
-    public void resendVerificationEmail(ResendVerificationRequest request){
+    public void resendVerificationEmail(ResendVerificationRequest request) {
         String email = request.getEmail();
 
-        if(tokenService.hasResendCooldown(email)) {
+        if (tokenService.hasResendCooldown(email)) {
             throw new AppException(ErrorCode.TOO_MANY_REQUESTS);
         }
 
@@ -385,14 +416,11 @@ public class AuthenticationService {
         }
 
         var token = tokenService.generateVerificationToken(user.getId());
-
         tokenService.setResendCooldown(email);
-
         sendVerificationKafkaEvent(user, token);
     }
 
-    private void sendVerificationKafkaEvent(User user, String token)  {
-
+    private void sendVerificationKafkaEvent(User user, String token) {
         String verifyLink = verifyEmailUrl + "?token=" + token;
         Map<String, Object> params = new HashMap<>();
         params.put("username", user.getUsername());
@@ -411,8 +439,7 @@ public class AuthenticationService {
         kafkaTemplate.send("notification-delivery", notificationEvent);
     }
 
-    private void sendUserCreationEvent(User user)
-    {
+    private void sendUserCreationEvent(User user) {
         UserCreationEvent event = UserCreationEvent.builder()
                 .userId(user.getId())
                 .username(user.getUsername())

@@ -18,5 +18,4 @@ public class ExchangeTokenResponse {
     String refreshToken;
     String scope;
     String tokenType;
-
 }
