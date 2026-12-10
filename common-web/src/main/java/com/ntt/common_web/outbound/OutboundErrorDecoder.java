@@ -52,6 +52,9 @@ public class OutboundErrorDecoder implements ErrorDecoder {
 
     private String currentTraceId() {
         String traceId = MDC.get("traceId");
-        return (traceId == null || traceId.isBlank()) ? UUID.randomUUID().toString() : traceId;
+        if (traceId == null || traceId.isBlank()) {
+            return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        }
+        return traceId.trim();
     }
 }

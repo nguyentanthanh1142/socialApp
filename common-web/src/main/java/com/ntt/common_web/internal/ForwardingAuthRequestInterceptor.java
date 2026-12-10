@@ -1,7 +1,5 @@
 package com.ntt.common_web.internal;
 
-import java.util.UUID;
-
 import feign.RequestInterceptor;
 import feign.RequestTemplate;
 import org.slf4j.Logger;
@@ -11,6 +9,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+
+import java.util.UUID;
 
 public class ForwardingAuthRequestInterceptor implements RequestInterceptor {
 
@@ -32,14 +32,17 @@ public class ForwardingAuthRequestInterceptor implements RequestInterceptor {
                 : null;
 
         String traceId = resolveTraceId(attrs);
+        template.removeHeader(HEADER_TRACE_ID);
         template.header(HEADER_TRACE_ID, traceId);
 
-        if (attrs != null) {
-            String userId = attrs.getRequest().getHeader(HEADER_USER_ID);
-            if (StringUtils.hasText(userId)) {
-                template.header(HEADER_USER_ID, userId);
-            }
+        String userId = resolveUserId(attrs);
+        template.removeHeader(HEADER_USER_ID);
+        if (StringUtils.hasText(userId)) {
+            template.header(HEADER_USER_ID, userId);
+        }
 
+        template.removeHeader(HttpHeaders.AUTHORIZATION);
+        if (attrs != null) {
             String authHeader = attrs.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
             if (StringUtils.hasText(authHeader)) {
                 template.header(HttpHeaders.AUTHORIZATION, authHeader);
@@ -54,17 +57,31 @@ public class ForwardingAuthRequestInterceptor implements RequestInterceptor {
                 template.method(), template.url(), traceId);
     }
 
+    private String resolveUserId(ServletRequestAttributes attrs) {
+        String userId = MDC.get("userId");
+        if (StringUtils.hasText(userId)) {
+            return userId.trim();
+        }
+        if (attrs != null) {
+            String headerUserId = attrs.getRequest().getHeader(HEADER_USER_ID);
+            if (StringUtils.hasText(headerUserId)) {
+                return headerUserId.trim();
+            }
+        }
+        return null;
+    }
+
     private String resolveTraceId(ServletRequestAttributes attrs) {
         String traceId = MDC.get("traceId");
         if (StringUtils.hasText(traceId)) {
-            return traceId;
+            return traceId.trim();
         }
         if (attrs != null) {
             String headerTraceId = attrs.getRequest().getHeader(HEADER_TRACE_ID);
             if (StringUtils.hasText(headerTraceId)) {
-                return headerTraceId;
+                return headerTraceId.trim();
             }
         }
-        return UUID.randomUUID().toString();
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 }

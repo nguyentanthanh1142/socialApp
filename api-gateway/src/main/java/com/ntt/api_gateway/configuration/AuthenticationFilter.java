@@ -4,6 +4,11 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ntt.api_gateway.service.IdentityService;
 import com.ntt.common_lib.dto.ApiResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -23,26 +28,26 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.util.Arrays;
-import java.util.List;
-
 @Component
 @Slf4j
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PACKAGE, makeFinal = true)
 public class AuthenticationFilter implements GlobalFilter, Ordered {
+
+    private static final String HEADER_USER_ID = "X-User-Id";
+    private static final String HEADER_TRACE_ID = "X-Trace-Id";
     IdentityService identityService;
     ObjectMapper mapper;
 
     @NonFinal
     String[] publicEndpoints = {
-            "/identity/auth/.*", "/identity/users/registration",
+            "/identity/auth/.*",
+            "/identity/users/registration",
             "/file/media/download/.*",
             "/admin/login",
             "/admin/css/.*",
             "/admin/webjars/.*",
             "/admin/auth/.*",
-
             "/.*/v3/api-docs.*",
             "/.*/swagger-ui/.*",
             "/.*/swagger-ui.html",
@@ -55,41 +60,52 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        if (isPublicEndpoint(exchange.getRequest())) {
-            return chain.filter(exchange);
+
+        ServerHttpRequest request = exchange.getRequest();
+        String traceId = resolveOrGenerateTraceId(request);
+        ServerHttpRequest sanitizedRequest = request.mutate()
+                .headers(headers -> {
+                    headers.remove(HEADER_USER_ID);
+                    headers.set(HEADER_TRACE_ID, traceId);
+                })
+                .build();
+        exchange.getResponse().getHeaders().set(HEADER_TRACE_ID, traceId);
+        ServerWebExchange workingExchange = exchange.mutate().request(sanitizedRequest).build();
+
+
+        if(isPublicEndpoint(sanitizedRequest))
+        {
+            return chain.filter(workingExchange);
         }
 
-        String token = null;
-
-        List<String> authHeader = exchange.getRequest().getHeaders().get(HttpHeaders.AUTHORIZATION);
-        if (!CollectionUtils.isEmpty(authHeader)) {
-            String bearerToken = authHeader.getFirst();
-            if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-                token = bearerToken.replace("Bearer ", "");
-            }
-        }
-
-        String path = exchange.getRequest().getURI().getPath();
-        if (token == null && path.startsWith(appApiPrefix + "/admin")) {
-            var cookie = exchange.getRequest().getCookies().getFirst("ADMIN_TOKEN");
-            if (cookie != null) {
-                token = cookie.getValue();
-            }
-        }
-
+        String token = extractToken(sanitizedRequest);
         if (token == null || token.isBlank()) {
-            return unauthenticated(exchange.getResponse());
+            return unauthenticated(workingExchange.getResponse());
         }
 
         return identityService.introspect(token)
-                .map(res -> res.getResult() != null && res.getResult().isValid())
+                .map(res -> res != null ? res.getResult() : null)
                 .onErrorResume(e -> {
                     log.warn("introspect failed: {}", e.getMessage());
-                    return Mono.just(false);
+                    return Mono.just(null);
                 })
-                .flatMap(valid -> Boolean.TRUE.equals(valid)
-                        ? chain.filter(exchange)
-                        : unauthenticated(exchange.getResponse()));
+                .flatMap(result -> {
+                    if (result == null || !result.isValid()) {
+                        return unauthenticated(exchange.getResponse());
+                    }
+
+
+                    ServerHttpRequest.Builder requestBuilder = sanitizedRequest.mutate();
+                    if (result.getUserId() != null && !result.getUserId().isBlank()) {
+                        requestBuilder.header(HEADER_USER_ID, result.getUserId());
+                    }
+
+                    ServerWebExchange mutatedExchange = exchange.mutate()
+                            .request(requestBuilder.build())
+                            .build();
+
+                    return chain.filter(mutatedExchange);
+                });
     }
 
     @Override
@@ -98,14 +114,17 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublicEndpoint(ServerHttpRequest request) {
-        return Arrays.stream(publicEndpoints).anyMatch(endpoint -> request.getURI().getPath().matches(appApiPrefix + endpoint));
+        String path = request.getURI().getPath();
+        return Arrays.stream(publicEndpoints)
+                .anyMatch(endpoint -> path.matches(appApiPrefix + endpoint));
     }
 
     Mono<Void> unauthenticated(ServerHttpResponse response) {
-        String body = null;
+        String body;
         ApiResponse<?> apiResponse = ApiResponse.builder()
                 .code(1401)
-                .message("Unauthenticated").build();
+                .message("Unauthenticated")
+                .build();
         try {
             body = mapper.writeValueAsString(apiResponse);
         } catch (JsonProcessingException e) {
@@ -115,6 +134,35 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         response.setStatusCode(HttpStatus.UNAUTHORIZED);
         response.getHeaders().add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
 
-        return response.writeWith(Mono.just(response.bufferFactory().wrap(body.getBytes())));
+        return response.writeWith(
+                Mono.just(response.bufferFactory().wrap(body.getBytes(StandardCharsets.UTF_8))));
+    }
+
+    private String extractToken(ServerHttpRequest request) {
+        List<String> authHeader = request.getHeaders().get(HttpHeaders.AUTHORIZATION);
+        if (!CollectionUtils.isEmpty(authHeader)) {
+            String bearerToken = authHeader.getFirst();
+            if (bearerToken != null && bearerToken.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                return bearerToken.substring(7).trim();
+            }
+        }
+
+        String path = request.getURI().getPath();
+        if (path.startsWith(appApiPrefix + "/admin")) {
+            var cookie = request.getCookies().getFirst("ADMIN_TOKEN");
+            if (cookie != null) {
+                return cookie.getValue();
+            }
+        }
+
+        return null;
+    }
+
+    private String resolveOrGenerateTraceId(ServerHttpRequest request){
+        String traceId = request.getHeaders().getFirst(HEADER_TRACE_ID);
+        if (traceId == null || traceId.isBlank()) {
+            traceId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        }
+        return traceId;
     }
 }
