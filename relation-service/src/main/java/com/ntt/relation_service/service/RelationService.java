@@ -1,6 +1,8 @@
 package com.ntt.relation_service.service;
 
 import com.ntt.common_lib.dto.PageResponse;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
 import com.ntt.relation_service.dto.request.RelationRequest;
 import com.ntt.relation_service.dto.response.RelationResponse;
 import com.ntt.relation_service.dto.response.RelationStatusResponse;
@@ -11,8 +13,7 @@ import com.ntt.relation_service.entity.Relation;
 import com.ntt.relation_service.enums.RelationAction;
 import com.ntt.relation_service.enums.RelationStatus;
 import com.ntt.relation_service.enums.RelationType;
-import com.ntt.relation_service.exception.AppException;
-import com.ntt.relation_service.exception.ErrorCode;
+import com.ntt.relation_service.exception.RelationErrorCode;
 import com.ntt.relation_service.mapper.RelationMapper;
 import com.ntt.relation_service.repository.RelationRepository;
 import com.ntt.relation_service.repository.htppclient.ProfileClient;
@@ -47,7 +48,7 @@ public class RelationService {
         String targetId = request.getParticipantIds().getFirst();
 
         if (userId.equals(targetId)) {
-            throw new AppException(ErrorCode.INVALID_REQUEST);
+            throw new AppException(CommonErrorCode.INVALID_REQUEST);
         }
 
         Map<String, ParticipantInfo> participantMap = fetchParticipantInfos(userId, targetId);
@@ -64,9 +65,9 @@ public class RelationService {
             relation = existingRelation.get();
             RelationStatus currentStatus = relation.getStatus();
             if (currentStatus == RelationStatus.ACCEPTED) {
-                throw new AppException(ErrorCode.ALREADY_FRIENDS);
+                throw new AppException(RelationErrorCode.ALREADY_FRIENDS);
             } else if (currentStatus.equals(RelationStatus.BLOCKED)) {
-                throw new AppException(ErrorCode.ACTION_NOT_ALLOWED);
+                throw new AppException(RelationErrorCode.ACTION_NOT_ALLOWED);
             } else if (currentStatus.equals(RelationStatus.PENDING)) {
                 if (userId.equals(relation.getOwnerId())) {
                     return toRelationResponse(relation);
@@ -100,20 +101,20 @@ public class RelationService {
         String userId = getCurrentUserId();
 
         Relation relation = relationRepository.findById(relationId)
-                .or(() -> relationRepository.findByParticipantsHash(relationId)).or(() -> relationRepository.findByParticipantsHash(generateConversationHash(userId, relationId))).orElseThrow(() -> new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND));
+                .or(() -> relationRepository.findByParticipantsHash(relationId)).or(() -> relationRepository.findByParticipantsHash(generateConversationHash(userId, relationId))).orElseThrow(() -> new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND));
 
         if (status == RelationStatus.ACCEPTED || status == RelationStatus.REJECTED) {
             if (relation.getStatus() != RelationStatus.PENDING) {
-                throw new AppException(ErrorCode.ACTION_NOT_ALLOWED);
+                throw new AppException(RelationErrorCode.ACTION_NOT_ALLOWED);
             }
             if (userId.equals(relation.getOwnerId())) {
-                throw new AppException(ErrorCode.ACTION_NOT_ALLOWED);
+                throw new AppException(RelationErrorCode.ACTION_NOT_ALLOWED);
             }
         }
 
         boolean isParticipant = relation.getParticipants().stream().anyMatch(participant -> participant.getUserId().equals(userId));
         if (!isParticipant) {
-            throw new AppException(ErrorCode.ACTION_NOT_ALLOWED);
+            throw new AppException(RelationErrorCode.ACTION_NOT_ALLOWED);
         }
 
         if (relation.getType().equals(RelationType.FRIEND)) {
@@ -247,10 +248,10 @@ public class RelationService {
         String relationHash = generateConversationHash(userId, targetUserId);
 
         Relation relation = relationRepository.findByParticipantsHash(relationHash)
-                .orElseThrow(() -> new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND));
+                .orElseThrow(() -> new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND));
 
         if (relation.getStatus() != RelationStatus.ACCEPTED) {
-            throw new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND);
+            throw new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND);
         }
 
         relationRepository.delete(relation);
@@ -261,10 +262,10 @@ public class RelationService {
         String relationHash = generateConversationHash(userId, targetUserId);
 
         Relation relation = relationRepository.findByParticipantsHash(relationHash)
-                .orElseThrow(() -> new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND));
+                .orElseThrow(() -> new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND));
 
         if (relation.getStatus() != RelationStatus.PENDING || !userId.equals(relation.getOwnerId())) {
-            throw new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND);
+            throw new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND);
         }
 
         relationRepository.delete(relation);
@@ -304,10 +305,10 @@ public class RelationService {
         String relationHash = generateConversationHash(userId, targetUserId);
 
         Relation relation = relationRepository.findByParticipantsHash(relationHash)
-                .orElseThrow(() -> new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND));
+                .orElseThrow(() -> new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND));
 
         if (relation.getStatus() != RelationStatus.BLOCKED || !userId.equals(relation.getOwnerId())) {
-            throw new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND);
+            throw new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND);
         }
 
         relationRepository.delete(relation);
@@ -317,7 +318,7 @@ public class RelationService {
         String userId = getCurrentUserId();
 
         if (userId.equals(targetUserId)) {
-            throw new AppException(ErrorCode.INVALID_REQUEST);
+            throw new AppException(CommonErrorCode.INVALID_REQUEST);
         }
 
         String relationHash = generateConversationHash(userId, targetUserId);
@@ -337,7 +338,7 @@ public class RelationService {
                 });
 
         if (relation.getStatus() == RelationStatus.ACCEPTED || relation.getStatus() == RelationStatus.BLOCKED) {
-            throw new AppException(ErrorCode.ACTION_NOT_ALLOWED);
+            throw new AppException(RelationErrorCode.ACTION_NOT_ALLOWED);
         }
 
         relation.setStatus(RelationStatus.DISMISSED);
@@ -529,7 +530,7 @@ public class RelationService {
     private Map<String, ParticipantInfo> fetchParticipantInfos(String userId, String targetId) {
         var response = profileClient.getProfiles(List.of(userId, targetId));
         if (response == null || response.getResult() == null) {
-            throw new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND);
+            throw new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND);
         }
         Map<String, ParticipantInfo> result = new HashMap<>();
         for (UserProfileResponse p : response.getResult()) {
@@ -538,7 +539,7 @@ public class RelationService {
         if (!result.containsKey(userId) || !result.containsKey(targetId)) {
             log.warn("Profile thiếu: userId={} hoặc targetId={} (result size={})",
                     userId, targetId, response.getResult().size());
-            throw new AppException(ErrorCode.RELATIONSHIP_NOT_FOUND);
+            throw new AppException(RelationErrorCode.RELATIONSHIP_NOT_FOUND);
         }
         return result;
     }

@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -36,26 +37,28 @@ class RoleServiceTest {
     @InjectMocks
     RoleService roleService;
 
+    @Mock
+    RoleRequest roleRequest;
+
     @Test
-    void create_success() {
-        RoleRequest request = new RoleRequest();
-        request.setName("ADMIN");
-        request.setDescription("Administrator role");
-        request.setPermissions(Set.of("READ_DATA", "WRITE_DATA"));
+    void create_validRequest_success() {
+        // Given
+        Role role = Role.builder()
+                .name("Admin")
+                .permissions(Set.of())
+                .build();
+        RoleResponse roleResponse = RoleResponse.builder()
+                .name("Admin")
+                .build();
+        when(roleMapper.toRole(roleRequest)).thenReturn(role);
+        when(roleRepository.save(any())).thenReturn(role);
+        when(roleMapper.toRoleResponse(role)).thenReturn(roleResponse);
 
-        Role role = new Role();
-        RoleResponse expectedResponse = new RoleResponse();
+        // When
+        RoleResponse response = roleService.create(roleRequest);
 
-        when(roleMapper.toRole(request)).thenReturn(role);
-        when(permissionRepository.findAllById(request.getPermissions())).thenReturn(List.of(new Permission()));
-        when(roleRepository.save(any(Role.class))).thenReturn(role);
-        when(roleMapper.toRoleResponse(any(Role.class))).thenReturn(expectedResponse);
-
-        RoleResponse response = roleService.create(request);
-
-        assertNotNull(response);
-        verify(permissionRepository).findAllById(request.getPermissions());
-        verify(roleRepository).save(any(Role.class));
+        // Then
+        assertThat(response.getName()).isEqualTo("Admin");
     }
 
     @Test

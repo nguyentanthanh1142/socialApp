@@ -1,17 +1,10 @@
 package com.ntt.identity_service.service;
 
-import com.ntt.identity_service.dto.request.VerifyEmailRequest;
-import com.ntt.identity_service.dto.response.VerifyEmailResponse;
-import com.ntt.identity_service.exception.AppException;
-import com.ntt.identity_service.exception.ErrorCode;
-import com.ntt.identity_service.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;

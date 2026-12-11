@@ -1,32 +1,41 @@
 package com.ntt.identity_service.service;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-
-import java.util.Optional;
-import java.util.Set;
-
+import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JWSObject;
 import com.nimbusds.jose.Payload;
 import com.nimbusds.jose.crypto.MACSigner;
-import com.ntt.identity_service.dto.request.*;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
+import com.ntt.identity_service.dto.request.AuthenticationRequest;
+import com.ntt.identity_service.dto.request.ExchangeTokenRequest;
+import com.ntt.identity_service.dto.request.IntrospectRequest;
+import com.ntt.identity_service.dto.request.LogoutRequest;
+import com.ntt.identity_service.dto.request.RefreshRequest;
+import com.ntt.identity_service.dto.request.ResendVerificationRequest;
 import com.ntt.identity_service.dto.response.*;
 import com.ntt.identity_service.entity.Role;
 import com.ntt.identity_service.entity.User;
 import com.ntt.identity_service.enums.UserStatus;
-import com.ntt.identity_service.exception.AppException;
-import com.ntt.identity_service.exception.ErrorCode;
+import com.ntt.identity_service.exception.IdentityErrorCode;
 import com.ntt.identity_service.mapper.UserMapper;
 import com.ntt.identity_service.repository.InvalidatedTokenRepository;
 import com.ntt.identity_service.repository.UserRepository;
 import com.ntt.identity_service.repository.httpClient.OutboundIdentityClient;
 import com.ntt.identity_service.repository.httpClient.OutboundUserClient;
 import com.ntt.identity_service.repository.httpClient.ProfileClient;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Date;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -34,12 +43,24 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+
 @SpringBootTest
 @TestPropertySource("/test.properties")
 class AuthenticationServiceTest {
 
     @Autowired
     AuthenticationService authenticationService;
+
+    @Value("${jwt.signerKey}")
+    private String signerKey;
 
     @MockBean
     UserRepository userRepository;
@@ -74,7 +95,7 @@ class AuthenticationServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        ReflectionTestUtils.setField(authenticationService, "signerKey", "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef");
+        ReflectionTestUtils.setField(authenticationService, "signerKey", signerKey);
         ReflectionTestUtils.setField(authenticationService, "validDuration", 3600L);
         ReflectionTestUtils.setField(authenticationService, "refreshDuration", 36000L);
         ReflectionTestUtils.setField(authenticationService, "outboundClientId", "client-id");
@@ -100,19 +121,19 @@ class AuthenticationServiceTest {
                 .password("password123")
                 .build();
 
-        JWSHeader header = new JWSHeader(com.nimbusds.jose.JWSAlgorithm.HS512);
-        java.time.Instant now = java.time.Instant.now();
-        com.nimbusds.jwt.JWTClaimsSet claimsSet = new com.nimbusds.jwt.JWTClaimsSet.Builder()
-                .subject("john_doe")
+        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
+        Instant now = Instant.now();
+        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
+                .subject("user-id-123")
                 .issuer("ntt.com")
-                .issueTime(java.util.Date.from(now))
-                .expirationTime(java.util.Date.from(now.plusSeconds(3600)))
-                .jwtID(java.util.UUID.randomUUID().toString())
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(3600)))
+                .jwtID(UUID.randomUUID().toString())
                 .build();
 
-        Payload payload = new com.nimbusds.jose.Payload(claimsSet.toJSONObject());
-        com.nimbusds.jose.JWSObject jwsObject = new com.nimbusds.jose.JWSObject(header, payload);
-        jwsObject.sign(new MACSigner("1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef".getBytes()));
+        Payload payload = new Payload(claimsSet.toJSONObject());
+        JWSObject jwsObject = new JWSObject(header, payload);
+        jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
         validTokenStr = jwsObject.serialize();
     }
 
@@ -132,7 +153,7 @@ class AuthenticationServiceTest {
         Mockito.when(userRepository.findByUsernameOrEmail(anyString())).thenReturn(Optional.empty());
 
         AppException exception = assertThrows(AppException.class, () -> authenticationService.authenticated(request));
-        assertEquals(ErrorCode.USER_NOT_EXISTED.getCode(), exception.getErrorCode().getCode());
+        assertEquals(IdentityErrorCode.USER_NOT_EXISTED.getCode(), exception.getErrorCode().getCode());
     }
 
     @Test
@@ -145,7 +166,7 @@ class AuthenticationServiceTest {
         Mockito.when(userRepository.findByUsernameOrEmail(anyString())).thenReturn(Optional.of(user));
 
         AppException exception = assertThrows(AppException.class, () -> authenticationService.authenticated(wrongReq));
-        assertEquals(ErrorCode.UNAUTHENTICATED.getCode(), exception.getErrorCode().getCode());
+        assertEquals(CommonErrorCode.UNAUTHENTICATED.getCode(), exception.getErrorCode().getCode());
     }
 
     @Test
@@ -154,7 +175,7 @@ class AuthenticationServiceTest {
         Mockito.when(userRepository.findByUsernameOrEmail(anyString())).thenReturn(Optional.of(user));
 
         AppException exception = assertThrows(AppException.class, () -> authenticationService.authenticated(request));
-        assertEquals(ErrorCode.USER_BANNED.getCode(), exception.getErrorCode().getCode());
+        assertEquals(IdentityErrorCode.USER_BANNED.getCode(), exception.getErrorCode().getCode());
     }
 
     @Test
@@ -163,24 +184,24 @@ class AuthenticationServiceTest {
         Mockito.when(userRepository.findByUsernameOrEmail(anyString())).thenReturn(Optional.of(user));
 
         AppException exception = assertThrows(AppException.class, () -> authenticationService.authenticated(request));
-        assertEquals(ErrorCode.EMAIL_NOT_VERIFIED.getCode(), exception.getErrorCode().getCode());
+        assertEquals(IdentityErrorCode.EMAIL_NOT_VERIFIED.getCode(), exception.getErrorCode().getCode());
     }
 
     @Test
     void introspect_invalidToken_returnsFalse() throws Exception {
-        com.nimbusds.jose.JWSHeader header = new com.nimbusds.jose.JWSHeader(com.nimbusds.jose.JWSAlgorithm.HS512);
-        java.time.Instant now = java.time.Instant.now();
-        com.nimbusds.jwt.JWTClaimsSet claimsSet = new com.nimbusds.jwt.JWTClaimsSet.Builder()
+        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
+        Instant now = Instant.now();
+        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
                 .subject("user-id-123")
                 .issuer("ntt.com")
-                .issueTime(java.util.Date.from(now.minusSeconds(3600)))
-                .expirationTime(java.util.Date.from(now.minusSeconds(1800)))
-                .jwtID(java.util.UUID.randomUUID().toString())
+                .issueTime(Date.from(now.minusSeconds(3600)))
+                .expirationTime(Date.from(now.minusSeconds(1800)))
+                .jwtID(UUID.randomUUID().toString())
                 .build();
 
         Payload payload = new Payload(claimsSet.toJSONObject());
-        com.nimbusds.jose.JWSObject jwsObject = new com.nimbusds.jose.JWSObject(header, payload);
-        jwsObject.sign(new MACSigner("1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef".getBytes()));
+        JWSObject jwsObject = new JWSObject(header, payload);
+        jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
         String tokenStr = jwsObject.serialize();
 
         IntrospectRequest introspectRequest = IntrospectRequest.builder()
@@ -241,17 +262,35 @@ class AuthenticationServiceTest {
         Mockito.when(tokenService.verifyToken("invalid-token")).thenReturn(null);
 
         AppException exception = assertThrows(AppException.class, () -> authenticationService.verifyEmail("invalid-token"));
-        assertEquals(ErrorCode.TOKEN_INVALID.getCode(), exception.getErrorCode().getCode());
+        assertEquals(IdentityErrorCode.TOKEN_INVALID.getCode(), exception.getErrorCode().getCode());
     }
 
     @Test
     void refreshToken_success() throws Exception {
+        String userId = user.getId();
+        Instant now = Instant.now();
+
+        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
+                .subject(userId)
+                .issuer("ntt.com")
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(3600)))
+                .jwtID(UUID.randomUUID().toString())
+                .build();
+
+        JWSObject jwsObject = new JWSObject(
+                new JWSHeader(JWSAlgorithm.HS512),
+                new Payload(claimsSet.toJSONObject())
+        );
+        jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
+        String signedRefreshToken = jwsObject.serialize();
+
         RefreshRequest refreshRequest = RefreshRequest.builder()
-                .token(validTokenStr)
+                .token(signedRefreshToken)
                 .build();
 
         Mockito.when(invalidatedTokenRepository.existsById(anyString())).thenReturn(false);
-        Mockito.when(userRepository.findByUsername("john_doe")).thenReturn(Optional.of(user));
+        Mockito.when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
         AuthenticationResponse response = authenticationService.refreshToken(refreshRequest);
 
@@ -329,6 +368,6 @@ class AuthenticationServiceTest {
         Mockito.when(tokenService.hasResendCooldown(anyString())).thenReturn(true);
 
         AppException exception = assertThrows(AppException.class, () -> authenticationService.resendVerificationEmail(req));
-        assertEquals(ErrorCode.TOO_MANY_REQUESTS.getCode(), exception.getErrorCode().getCode());
+        assertEquals(IdentityErrorCode.TOO_MANY_REQUESTS.getCode(), exception.getErrorCode().getCode());
     }
 }

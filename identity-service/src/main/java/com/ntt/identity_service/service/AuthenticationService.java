@@ -11,6 +11,8 @@ import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.ntt.common_lib.event.UserCreationEvent;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
 import com.ntt.event.dto.NotificationEvent;
 import com.ntt.identity_service.constant.PredefindRole;
 import com.ntt.identity_service.dto.request.AuthenticationRequest;
@@ -30,8 +32,7 @@ import com.ntt.identity_service.entity.InvalidatedToken;
 import com.ntt.identity_service.entity.Role;
 import com.ntt.identity_service.entity.User;
 import com.ntt.identity_service.enums.UserStatus;
-import com.ntt.identity_service.exception.AppException;
-import com.ntt.identity_service.exception.ErrorCode;
+import com.ntt.identity_service.exception.IdentityErrorCode;
 import com.ntt.identity_service.mapper.UserMapper;
 import com.ntt.identity_service.repository.InvalidatedTokenRepository;
 import com.ntt.identity_service.repository.UserRepository;
@@ -137,19 +138,19 @@ public class AuthenticationService {
     public AuthenticationResponse authenticated(AuthenticationRequest request) {
         var user = userRepository
                 .findByUsernameOrEmail(request.getUsername())
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+                .orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED));
 
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
         if (!authenticated) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
         if (user.getStatus() == UserStatus.BANNED) {
-            throw new AppException(ErrorCode.USER_BANNED);
+            throw new AppException(IdentityErrorCode.USER_BANNED);
         }
 
         if (!user.isEmailVerified()) {
-            throw new AppException(ErrorCode.EMAIL_NOT_VERIFIED);
+            throw new AppException(IdentityErrorCode.EMAIL_NOT_VERIFIED);
         }
 
         var token = generateToken(user);
@@ -179,7 +180,7 @@ public class AuthenticationService {
 
     public UserResponse seedUser(String seederKey, UserCreationRequest request) {
         if (!seederKeyConfig.equals(seederKey)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED);
+            throw new AppException(CommonErrorCode.UNAUTHORIZED);
         }
 
         User user = userService.seedUser(request);
@@ -203,15 +204,15 @@ public class AuthenticationService {
 
         var subject = signJWT.getJWTClaimsSet().getSubject();
         if (subject == null || subject.isBlank()) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
         var user = userRepository
                 .findById(subject)
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+                .orElseThrow(() -> new AppException(CommonErrorCode.UNAUTHENTICATED));
 
         if (user.getStatus() == UserStatus.BANNED) {
-            throw new AppException(ErrorCode.USER_BANNED);
+            throw new AppException(IdentityErrorCode.USER_BANNED);
         }
 
         var token = generateToken(user);
@@ -220,7 +221,7 @@ public class AuthenticationService {
 
     private SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
         if (token == null || token.isBlank()) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
         JWSVerifier verifier = new MACVerifier(signerKey.getBytes(StandardCharsets.UTF_8));
@@ -230,12 +231,12 @@ public class AuthenticationService {
         Date issueDate = claimsSet.getIssueTime();
         Date expirationDate = claimsSet.getExpirationTime();
         if (issueDate == null || expirationDate == null) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
         if (!signedJWT.verify(verifier)) {
             log.warn("Invalid JWT signature for jwtId={}", claimsSet.getJWTID());
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
         Instant expiryTime = isRefresh
@@ -244,13 +245,13 @@ public class AuthenticationService {
 
         if (!expiryTime.isAfter(Instant.now())) {
             log.info("Token expired for jwtId={}", claimsSet.getJWTID());
-            throw new AppException(ErrorCode.TOKEN_EXPIRED);
+            throw new AppException(IdentityErrorCode.TOKEN_EXPIRED);
         }
 
         String jit = claimsSet.getJWTID();
         if (jit != null && invalidatedTokenRepository.existsById(jit)) {
             log.info("Token invalidated JWTID: {}", jit);
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
         return signedJWT;
@@ -342,7 +343,7 @@ public class AuthenticationService {
             } catch (DataIntegrityViolationException e) {
                 log.warn("Race condition hit for email {}, fetching existing user", userInfo.getEmail());
                 user = userRepository.findByEmail(userInfo.getEmail())
-                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+                        .orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED));
             }
         }
 
@@ -357,9 +358,9 @@ public class AuthenticationService {
     public VerifyEmailResponse verifyEmail(String token) {
         log.info("Verify Email: {}", token);
         var userId = tokenService.verifyToken(token);
-        if (userId == null) throw new AppException(ErrorCode.TOKEN_INVALID);
+        if (userId == null) throw new AppException(IdentityErrorCode.TOKEN_INVALID);
         log.info("Verified userId successfully: {}", userId);
-        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED));
 
         if (user.isEmailVerified()) {
             return VerifyEmailResponse.builder().verified(true).build();
@@ -405,14 +406,14 @@ public class AuthenticationService {
         String email = request.getEmail();
 
         if (tokenService.hasResendCooldown(email)) {
-            throw new AppException(ErrorCode.TOO_MANY_REQUESTS);
+            throw new AppException(IdentityErrorCode.TOO_MANY_REQUESTS);
         }
 
         var user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+                .orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED));
 
         if (user.isEmailVerified()) {
-            throw new AppException(ErrorCode.EMAIL_ALREADY_VERIFIED);
+            throw new AppException(IdentityErrorCode.EMAIL_ALREADY_VERIFIED);
         }
 
         var token = tokenService.generateVerificationToken(user.getId());

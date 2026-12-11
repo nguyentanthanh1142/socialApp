@@ -51,11 +51,6 @@ management:
   endpoint:
     health:
       show-details: always
-logging:
-  pattern:
-    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr([%thread]){faint} %clr(%-5level) %clr(%logger{36}){cyan} %clr([traceId=%X{traceId:-none} userId=%X{userId:-anon}]){yellow} - %msg%n"
-  level:
-    com.ntt.common_web.HttpAccessLog: INFO
 jwt:
   serviceKey: ${JWT_SERVICE_KEY}
   signerKey: ${JWT_SIGNER_KEY}

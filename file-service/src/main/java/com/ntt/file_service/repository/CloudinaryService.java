@@ -3,13 +3,14 @@ package com.ntt.file_service.repository;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.ntt.common_lib.enums.FileOwnerType;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
 import com.ntt.file_service.configuration.CloudinaryProperties;
-import com.ntt.file_service.exception.ErrorCode;
+import com.ntt.file_service.exception.FileErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import com.ntt.file_service.exception.AppException;
 
 import java.io.IOException;
 import java.util.Map;
@@ -33,7 +34,7 @@ public class CloudinaryService {
             return cloudinary.uploader().upload(file.getBytes(), uploadParams);
         } catch (IOException e) {
             log.error("Failed to upload file to Cloudinary", e);
-            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
+            throw new AppException(CommonErrorCode.UNCATEGORIZED_EXCEPTION);
         }
     }
 

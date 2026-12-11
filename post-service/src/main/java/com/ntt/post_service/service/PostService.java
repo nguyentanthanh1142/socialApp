@@ -7,14 +7,16 @@ import com.ntt.common_lib.enums.PostPrivacy;
 import com.ntt.common_lib.event.PostCreatedEvent;
 import com.ntt.common_lib.event.PostDeletedEvent;
 import com.ntt.common_lib.event.PostUpdatedEvent;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
 import com.ntt.post_service.dto.PageResponse;
 import com.ntt.post_service.dto.request.PostRequest;
 import com.ntt.post_service.dto.request.PostUpdateRequest;
 import com.ntt.post_service.dto.response.*;
 import com.ntt.post_service.enitity.Post;
 import com.ntt.post_service.enums.PostStatus;
-import com.ntt.post_service.exception.AppException;
 import com.ntt.post_service.exception.ErrorCode;
+import com.ntt.post_service.exception.PostErrorCode;
 import com.ntt.post_service.mapper.PostMapper;
 import com.ntt.post_service.repository.CommentRepository;
 import com.ntt.post_service.repository.PostRepository;
@@ -35,7 +37,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.File;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -132,10 +133,10 @@ public class PostService {
     public PostResponse updatePost(PostUpdateRequest request) {
         String userId = getCurrentUserId();
         Post post = postRepository.findById(request.getPostId())
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+                .orElseThrow(() -> new AppException(PostErrorCode.POST_NOT_FOUND));
 
         if (!post.getUserId().equals(userId)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED);
+            throw new AppException(CommonErrorCode.UNAUTHORIZED);
         }
         if (request.getContent() != null) {
             post.setContent(request.getContent());
@@ -201,14 +202,14 @@ public class PostService {
         String userId = getCurrentUserId();
 
         Post post = postRepository.findById(postId)
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+                .orElseThrow(() -> new AppException(PostErrorCode.POST_NOT_FOUND));
 
         if (!post.getUserId().equals(userId)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED);
+            throw new AppException(CommonErrorCode.UNAUTHORIZED);
         }
 
         if (post.getStatus().equals(PostStatus.DELETED)) {
-            throw new AppException(ErrorCode.POST_ALREADY_DELETED);
+            throw new AppException(PostErrorCode.POST_ALREADY_DELETED);
         }
 
         post.setStatus(PostStatus.DELETED);
@@ -229,13 +230,13 @@ public class PostService {
     public PostResponse getPost(String postId) {
         Post post = postRepository.getPostsByIdAndStatusNot(postId, PostStatus.DELETED);
         if (post == null) {
-            throw new AppException(ErrorCode.POST_NOT_FOUND);
+            throw new AppException(PostErrorCode.POST_NOT_FOUND);
         }
 
         String userId = getCurrentUserId();
 
         if (post.getPrivacy().equals(PostPrivacy.PRIVATE) && !post.getUserId().equals(userId)) {
-            throw new AppException(ErrorCode.POST_NOT_FOUND);
+            throw new AppException(PostErrorCode.POST_NOT_FOUND);
         }
 
         List<FileResponse> postImages = new ArrayList<>();
@@ -265,11 +266,11 @@ public class PostService {
         try {
             userProfile = profileClient.getProfileByUsername(username).getResult();
             if (userProfile == null || userProfile.getUserId() == null) {
-                throw new AppException(ErrorCode.PROFILE_NOT_FOUND);
+                throw new AppException(PostErrorCode.PROFILE_NOT_FOUND);
             }
         } catch (Exception e) {
             log.error("Error fetching user profile for username={}: {}", username, e.getMessage());
-            throw new AppException(ErrorCode.PROFILE_NOT_FOUND);
+            throw new AppException(PostErrorCode.PROFILE_NOT_FOUND);
         }
 
         String targetUserId = userProfile.getUserId();
@@ -377,10 +378,10 @@ public class PostService {
     @Transactional
     public PostResponse softDeletePost(String postId) {
         Post post = postRepository.findById(postId)
-                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+                .orElseThrow(() -> new AppException(PostErrorCode.POST_NOT_FOUND));
 
         if (post.getStatus().equals(PostStatus.DELETED)) {
-            throw new AppException(ErrorCode.POST_ALREADY_DELETED);
+            throw new AppException(PostErrorCode.POST_ALREADY_DELETED);
         }
 
         String adminId = SecurityContextHolder.getContext().getAuthentication().getName();

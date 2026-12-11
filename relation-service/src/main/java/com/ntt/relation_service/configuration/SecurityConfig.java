@@ -1,31 +1,24 @@
 package com.ntt.relation_service.configuration;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ntt.common_lib.dto.ApiResponse;
+import com.ntt.common_web.exception.CommonErrorCode;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-import javax.crypto.spec.SecretKeySpec;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-
-
-import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.Components;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
-import io.swagger.v3.oas.models.security.SecurityScheme;
 
 @Configuration
 @EnableWebSecurity
@@ -39,72 +32,62 @@ public class SecurityConfig {
             "/relation/actuator/**"
     };
 
-    private static final String[] swaggerEndpoints = {
+    private static final String[] SWAGGER_ENDPOINTS = {
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
     };
 
-    @Value("${jwt.signerKey}")
-    private String signerKey;
     private final CustomerJwtDecoder customerJwtDecoder;
+    private final ObjectMapper objectMapper;
 
-    public SecurityConfig(CustomerJwtDecoder customerJwtDecoder) {
+    public SecurityConfig(CustomerJwtDecoder customerJwtDecoder, ObjectMapper objectMapper) {
         this.customerJwtDecoder = customerJwtDecoder;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
-    public JwtDecoder jwtDecoder() {
-        SecretKeySpec serviceKey = new SecretKeySpec(signerKey.getBytes(), "HmacSHA256");
-        JwtDecoder serviceDecoder = NimbusJwtDecoder.withSecretKey(serviceKey)
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-
-
-        SecretKeySpec userKey = new SecretKeySpec(signerKey.getBytes(), "HmacSHA512");
-        JwtDecoder userDecoder = NimbusJwtDecoder.withSecretKey(userKey)
-                .macAlgorithm(MacAlgorithm.HS512)
-                .build();
-
-
-        return token -> {
-            try {
-                return serviceDecoder.decode(token);
-            } catch (Exception ex1) {
-                return userDecoder.decode(token);
-            }
-        };
+    public JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint() {
+        return new JwtAuthenticationEntryPoint(objectMapper);
     }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
-
         httpSecurity
-//                .cors().and()
                 .authorizeHttpRequests(request -> request
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(swaggerEndpoints).permitAll()
-                        .anyRequest().authenticated());
+                        .requestMatchers(SWAGGER_ENDPOINTS).permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
+                        .decoder(customerJwtDecoder)
+                        .jwtAuthenticationConverter(jwtAuthenticationConverter())))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(jwtAuthenticationEntryPoint())
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            CommonErrorCode errorCode = CommonErrorCode.UNAUTHORIZED;
+                            response.setStatus(errorCode.getHttpStatus());
+                            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-        httpSecurity.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
-                        .decoder(jwtDecoder())
-                        .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                .authenticationEntryPoint(new JwtAuthenticationEntryPoint()));
+                            ApiResponse<Void> body = ApiResponse.<Void>builder()
+                                    .code(errorCode.getCode())
+                                    .message(errorCode.getMessage())
+                                    .build();
 
-        httpSecurity.csrf(AbstractHttpConfigurer::disable);
+                            response.getWriter().write(objectMapper.writeValueAsString(body));
+                            response.flushBuffer();
+                        }))
+                .csrf(AbstractHttpConfigurer::disable);
+
         return httpSecurity.build();
     }
 
     @Bean
-    JwtAuthenticationConverter jwtAuthenticationConverter() {
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter jwtGrantedAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        jwtGrantedAuthoritiesConverter.setAuthorityPrefix(""); // bỏ ROLE_
+        jwtGrantedAuthoritiesConverter.setAuthorityPrefix("");
 
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
-
-
             Collection<GrantedAuthority> authorities = new ArrayList<>();
 
-            // scope từ token
             Object scopeObj = jwt.getClaims().get("scope");
             if (scopeObj instanceof String scopeStr) {
                 for (String s : scopeStr.split(" ")) {
@@ -121,9 +104,9 @@ public class SecurityConfig {
             }
 
             authorities.addAll(jwtGrantedAuthoritiesConverter.convert(jwt));
-
             return authorities;
         });
+
         return converter;
     }
 }

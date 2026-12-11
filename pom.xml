@@ -35,6 +35,7 @@
         <module>chat-service</module>
         <module>notification-service</module>
         <module>admin-service</module>
+        <module>socket-service</module>
     </modules>
 
     <properties>
@@ -47,19 +48,19 @@
         <spring-cloud.version>2024.0.2</spring-cloud.version>
         <springdoc.version>2.8.5</springdoc.version>
         <feign-hc5.version>13.4</feign-hc5.version>
+        <nimbus-jose-jwt.version>9.37.4</nimbus-jose-jwt.version>
+        <netty-socketio.version>2.0.13</netty-socketio.version>
+        <cloudinary.version>1.38.0</cloudinary.version>
 
-        <!-- Lombok & MapStruct (giữ cả alias cũ để các service con không lỗi) -->
+        <!-- Lombok & MapStruct -->
         <lombok.version>1.18.36</lombok.version>
-        <projectlombok-lombok.version>1.18.36</projectlombok-lombok.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
-        <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
         <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 
-        <!-- Plugins & Extra Libs -->
+        <!-- Plugins -->
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
         <spotless.version>2.43.0</spotless.version>
         <jacoco.version>0.8.12</jacoco.version>
-        <netty-socketio.version>2.0.13</netty-socketio.version>
     </properties>
 
     <dependencyManagement>
@@ -97,11 +98,16 @@
                 <version>${springdoc.version}</version>
             </dependency>
 
-            <!-- Feign & Socket.IO -->
+            <!-- Extra Libs -->
             <dependency>
                 <groupId>io.github.openfeign</groupId>
                 <artifactId>feign-hc5</artifactId>
                 <version>${feign-hc5.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.nimbusds</groupId>
+                <artifactId>nimbus-jose-jwt</artifactId>
+                <version>${nimbus-jose-jwt.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.corundumstudio.socketio</groupId>
@@ -178,5 +184,4 @@
             </plugins>
         </pluginManagement>
     </build>
-
 </project>

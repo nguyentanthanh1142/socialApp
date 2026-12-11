@@ -1,5 +1,6 @@
 package com.ntt.common_web;
 
+import com.ntt.common_web.exception.GlobalExceptionHandler;
 import com.ntt.common_web.internal.ServiceTokenGenerator;
 import feign.RequestInterceptor;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,5 +40,11 @@ public class CommonWebAutoConfiguration {
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         return registration;
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public GlobalExceptionHandler globalExceptionHandler() {
+        return new GlobalExceptionHandler();
     }
 }

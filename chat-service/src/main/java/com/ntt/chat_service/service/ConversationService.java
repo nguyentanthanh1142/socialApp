@@ -4,11 +4,12 @@ import com.ntt.chat_service.dto.repuest.ConversationRequest;
 import com.ntt.chat_service.dto.response.ConversationResponse;
 import com.ntt.chat_service.entity.Conversation;
 import com.ntt.chat_service.entity.ParticipantInfo;
-import com.ntt.chat_service.exception.AppException;
-import com.ntt.chat_service.exception.ErrorCode;
+import com.ntt.chat_service.exception.ChatErrorCode;
 import com.ntt.chat_service.mapper.ConversationMapper;
 import com.ntt.chat_service.repository.ConversationRepository;
 import com.ntt.chat_service.repository.htppclient.ProfileClient;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -44,13 +45,13 @@ public class ConversationService {
         log.info(userId);
 
         if (request == null || request.getParticipantIds() == null || request.getParticipantIds().isEmpty()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST);
+            throw new AppException(CommonErrorCode.INVALID_REQUEST);
         }
 
         // 2. Lấy phần tử đầu tiên một cách an toàn
         String targetParticipantId = request.getParticipantIds().getFirst();
         if (targetParticipantId == null || targetParticipantId.trim().isEmpty()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST);
+            throw new AppException(CommonErrorCode.INVALID_REQUEST);
         }
 
         log.info("ParticipantId: {}", targetParticipantId);
@@ -59,7 +60,7 @@ public class ConversationService {
         log.info("ParticipantId" + request.getParticipantIds().getFirst());
 
         if(Objects.isNull(userProfileResponse) || Objects.isNull(participantInfoResponse)) {
-            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+            throw new AppException(ChatErrorCode.USER_NOT_EXISTED);
         }
 
         var userInfo = userProfileResponse.getResult();

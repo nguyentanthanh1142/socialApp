@@ -15,7 +15,6 @@
 	<description>Relation Service</description>
 
 	<dependencies>
-		<!-- Internal Shared Modules (version lấy từ POM cha) -->
 		<dependency>
 			<groupId>com.ntt</groupId>
 			<artifactId>common-lib</artifactId>
@@ -25,7 +24,6 @@
 			<artifactId>common-web</artifactId>
 		</dependency>
 
-		<!-- Spring Boot & Cloud -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
@@ -54,8 +52,6 @@
 			<groupId>org.springframework.kafka</groupId>
 			<artifactId>spring-kafka</artifactId>
 		</dependency>
-
-		<!-- Realtime & OpenAPI -->
 		<dependency>
 			<groupId>com.corundumstudio.socketio</groupId>
 			<artifactId>netty-socketio</artifactId>
@@ -65,7 +61,6 @@
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
 		</dependency>
 
-		<!-- Compile-time helpers -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
@@ -76,7 +71,6 @@
 			<artifactId>mapstruct</artifactId>
 		</dependency>
 
-		<!-- Test -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>

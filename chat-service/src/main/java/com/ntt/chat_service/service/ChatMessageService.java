@@ -7,8 +7,7 @@ import com.ntt.chat_service.dto.response.ChatMessageResponse;
 import com.ntt.chat_service.entity.ChatMessage;
 import com.ntt.chat_service.entity.Conversation;
 import com.ntt.chat_service.entity.ParticipantInfo;
-import com.ntt.chat_service.exception.AppException;
-import com.ntt.chat_service.exception.ErrorCode;
+import com.ntt.chat_service.exception.ChatErrorCode;
 import com.ntt.chat_service.mapper.ChatMessageMapper;
 import com.ntt.chat_service.repository.ChatMessageRepository;
 import com.ntt.chat_service.repository.ConversationRepository;
@@ -17,21 +16,19 @@ import com.ntt.common_lib.dto.UserInfo;
 import com.ntt.common_lib.enums.ChatMessageType;
 import com.ntt.common_lib.event.chat.ChatMessageEvent;
 import com.ntt.common_lib.event.chat.ChatMessagePayload;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.catalina.User;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -51,11 +48,11 @@ public class ChatMessageService {
         String userId = SecurityContextHolder.getContext().getAuthentication().getName();
 
         var conversation = conversationRepository.findById(conversationId).orElseThrow(() ->
-                new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+                new AppException(ChatErrorCode.CONVERSATION_NOT_FOUND));
 
         conversation.getParticipants().stream()
                 .filter(participant -> userId.equals(participant.getUserId()))
-                .findAny().orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+                .findAny().orElseThrow(() -> new AppException(ChatErrorCode.CONVERSATION_NOT_FOUND));
 
         var messages = repository.findAllByConversationIdOrderByCreatedDateDesc(conversationId);
         return messages.stream().map(this::toChatMessageResponse).toList();
@@ -70,12 +67,12 @@ public class ChatMessageService {
 
         if (request.getConversationId() != null && !request.getConversationId().trim().isEmpty()) {
             conversation = conversationRepository.findById(request.getConversationId())
-                    .orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+                    .orElseThrow(() -> new AppException(ChatErrorCode.CONVERSATION_NOT_FOUND));
         } else if (request.getRecipientId() != null && !request.getRecipientId().trim().isEmpty()) {
             String recipientId = request.getRecipientId();
 
             if (userId.equals(recipientId)) {
-                throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
+                throw new AppException(CommonErrorCode.UNCATEGORIZED_EXCEPTION);
             }
 
             String participantsHash = generateParticipantsHash(userId, recipientId);
@@ -112,19 +109,19 @@ public class ChatMessageService {
                         return conversationRepository.save(newConversation);
                     });
         } else {
-            throw new AppException(ErrorCode.CONVERSATION_NOT_FOUND);
+            throw new AppException(ChatErrorCode.CONVERSATION_NOT_FOUND);
         }
 
         log.info("conversation: {}", conversation);
 
         conversation.getParticipants().stream()
                 .filter(participant -> userId.equals(participant.getUserId()))
-                .findAny().orElseThrow(() -> new AppException(ErrorCode.CONVERSATION_NOT_FOUND));
+                .findAny().orElseThrow(() -> new AppException(ChatErrorCode.CONVERSATION_NOT_FOUND));
 
         var userResponse = profileClient.getProfile(userId);
         log.info("userResponse: {}", userResponse);
         if (Objects.isNull(userResponse)) {
-            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
+            throw new AppException(CommonErrorCode.UNCATEGORIZED_EXCEPTION);
         }
 
         var userInfo = userResponse.getResult();

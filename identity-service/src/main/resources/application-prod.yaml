@@ -1,3 +1,31 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USERNAME}
+      password: ${REDIS_PASSWORD}
+
 jwt:
-  valid-duration: 7200 #seconds
-  refresh-duration: 72000 #seconds
+  signerKey: ${JWT_SIGNER_KEY}
+  valid-duration: 7200
+  refresh-duration: 72000
+
+app:
+  security:
+    seed-users-enabled: false
+  seeder:
+    secret-key: ${SEEDER_SECRET_KEY}
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    com.ntt.common_web: INFO

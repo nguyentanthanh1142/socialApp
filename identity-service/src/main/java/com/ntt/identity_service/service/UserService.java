@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import com.ntt.common_lib.dto.PageResponse;
+import com.ntt.common_lib.exception.AppException;
 import com.ntt.identity_service.constant.PredefindRole;
 import com.ntt.identity_service.dto.request.UserCreationRequest;
 import com.ntt.identity_service.dto.request.UserStatusUpdateRequest;
@@ -14,8 +15,7 @@ import com.ntt.identity_service.dto.response.UserStatsResponse;
 import com.ntt.identity_service.entity.Role;
 import com.ntt.identity_service.entity.User;
 import com.ntt.identity_service.enums.UserStatus;
-import com.ntt.identity_service.exception.AppException;
-import com.ntt.identity_service.exception.ErrorCode;
+import com.ntt.identity_service.exception.IdentityErrorCode;
 import com.ntt.identity_service.mapper.UserMapper;
 import com.ntt.identity_service.repository.RoleRepository;
 import com.ntt.identity_service.repository.UserRepository;
@@ -23,10 +23,8 @@ import com.ntt.identity_service.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -63,7 +61,7 @@ public class UserService {
         try {
             user = userRepository.save(user);
         } catch (DataIntegrityViolationException exception) {
-            throw new AppException(ErrorCode.USER_EXISTED);
+            throw new AppException(IdentityErrorCode.USER_EXISTED);
         }
         return user;
     }
@@ -82,7 +80,7 @@ public class UserService {
         try {
             user = userRepository.save(user);
         } catch (DataIntegrityViolationException exception) {
-            throw new AppException(ErrorCode.USER_EXISTED);
+            throw new AppException(IdentityErrorCode.USER_EXISTED);
         }
         return user;
     }
@@ -122,17 +120,17 @@ public class UserService {
     public UserResponse getUserById(String userId) {
         log.info("In method get user by id");
         return userMapper.toUserResponse(
-                userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
+                userRepository.findById(userId).orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED)));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     public UserResponse getUserByIdForAdmin(String userId) {
         return userMapper.toUserResponse(
-                userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
+                userRepository.findById(userId).orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED)));
     }
 
     public UserResponse updateUser(String userId, UserUpdateRequest request) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED));
         userMapper.updateUser(user, request);
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         var roles = roleRepository.findAllById(request.getRoles());
@@ -144,11 +142,11 @@ public class UserService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UserResponse updateUserStatus(String userId, UserStatusUpdateRequest request) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED));
         UserStatus newStatus = request.getStatus();
 
         if (user.getStatus() == newStatus) {
-            throw new AppException(ErrorCode.USER_STATUS_UNCHANGED);
+            throw new AppException(IdentityErrorCode.USER_STATUS_UNCHANGED);
         }
 
         user.setStatus(newStatus);
@@ -159,7 +157,7 @@ public class UserService {
     @PreAuthorize("hasRole('ADMIN')")
     public void deleteUser(String userId) {
         if (!userRepository.existsById(userId)) {
-            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+            throw new AppException(IdentityErrorCode.USER_NOT_EXISTED);
         }
         userRepository.deleteById(userId);
     }
@@ -170,16 +168,16 @@ public class UserService {
 
         User user = userRepository.findByUsername(username)
                 .orElseGet(() -> userRepository.findById(username)
-                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
+                        .orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED)));
         return userMapper.toUserResponse(user);
     }
 
     public void createPassword(UserCreationRequest request) {
         var userId = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        User user = userRepository.findById(userId).orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED));
         if (StringUtils.hasText(user.getPassword())) {
-            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+            throw new AppException(IdentityErrorCode.USER_NOT_EXISTED);
         }
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         userRepository.save(user);
@@ -191,7 +189,7 @@ public class UserService {
 
         User user = userRepository.findById(name)
                 .orElseGet(() -> userRepository.findByUsername(name)
-                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED)));
+                        .orElseThrow(() -> new AppException(IdentityErrorCode.USER_NOT_EXISTED)));
 
         user.setFirstLogin(false);
         userRepository.save(user);

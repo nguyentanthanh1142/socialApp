@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 class PermissionServiceTest {
@@ -27,6 +28,29 @@ class PermissionServiceTest {
 
     @InjectMocks
     PermissionService permissionService;
+
+    @Mock
+    PermissionRequest permissionRequest;
+
+    @Test
+    void create_validRequest_success() {
+        // Given
+        Permission permission = Permission.builder()
+                .name("READ")
+                .description(null)
+                .build();
+        PermissionResponse permissionResponse = PermissionResponse.builder()
+                .name("READ")
+                .build();
+        when(permissionRepository.save(any())).thenReturn(permission);
+        when(permissionMapper.toPermissionResponse(permission)).thenReturn(permissionResponse);
+
+        // When
+        PermissionResponse response = permissionService.create(permissionRequest);
+
+        // Then
+        assertThat(response.getName()).isEqualTo("READ");
+    }
 
     @Test
     void create_success() {

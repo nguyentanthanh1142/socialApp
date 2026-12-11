@@ -1,10 +1,10 @@
 package com.ntt.notification_service.service;
 
+import com.ntt.common_lib.exception.AppException;
 import com.ntt.notification_service.dto.SendEmailRequest;
 import com.ntt.notification_service.dto.response.EmailResponse;
 import org.springframework.beans.factory.annotation.Value;
-import com.ntt.notification_service.exception.AppException;
-import com.ntt.notification_service.exception.ErrorCode;
+import com.ntt.notification_service.exception.NotificationErrorCode;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
@@ -29,7 +29,7 @@ public class EmailService {
         EmailProviderService provider = emailProviders.get(currentProvider);
 
         if (provider == null) {
-            throw new AppException(ErrorCode.CANNOT_SEND_EMAIL);
+            throw new AppException(NotificationErrorCode.CANNOT_SEND_EMAIL);
         }
 
         return provider.sendEmail(request);

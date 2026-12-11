@@ -54,6 +54,8 @@ uploads/
 .DS_Store
 Thumbs.db
 
+.github/copilot-instructions.md
+.github/gen-unit-test.prompt.md
 
 temp_seed_images/
 temp_seed_media/

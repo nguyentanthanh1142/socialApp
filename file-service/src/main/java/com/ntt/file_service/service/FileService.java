@@ -3,10 +3,10 @@ package com.ntt.file_service.service;
 import com.ntt.common_lib.dto.FileResponse;
 import com.ntt.common_lib.enums.FileOwnerType;
 import com.ntt.common_lib.enums.FileStatus;
+import com.ntt.common_lib.exception.AppException;
 import com.ntt.file_service.dto.FileInfo;
 import com.ntt.file_service.entity.FileManagement;
-import com.ntt.file_service.exception.AppException;
-import com.ntt.file_service.exception.ErrorCode;
+import com.ntt.file_service.exception.FileErrorCode;
 import com.ntt.file_service.mapper.FileManagementMapper;
 import com.ntt.file_service.repository.CloudinaryService;
 import com.ntt.file_service.repository.FileManagementRepository;
@@ -91,7 +91,7 @@ public class FileService {
                         log.error("Failed to rollback file from Cloudinary: {}", publicId, deleteEx);
                     }
                 }
-                throw new AppException(ErrorCode.FILE_UPLOAD_FAILED);
+                throw new AppException(FileErrorCode.FILE_UPLOAD_FAILED);
             }
         }
         return responses;
@@ -113,7 +113,7 @@ public class FileService {
     @Transactional
     public void deleteFile(String fileId) {
         FileManagement fileManagement = fileManagementRepository.findById(fileId)
-                .orElseThrow(() -> new AppException(ErrorCode.FILE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(FileErrorCode.FILE_NOT_FOUND));
 
         if (fileManagement.getPath() != null) {
             try {
@@ -137,7 +137,7 @@ public class FileService {
 
     public FileInfo getFileInfo(String fileId) {
         FileManagement fileManagement = fileManagementRepository.findById(fileId)
-                .orElseThrow(() -> new AppException(ErrorCode.FILE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(FileErrorCode.FILE_NOT_FOUND));
 
         return FileInfo.builder()
                 .name(fileManagement.getId())

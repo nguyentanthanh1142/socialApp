@@ -1,5 +1,6 @@
 package com.ntt.socket_service.configuration;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -27,11 +28,17 @@ public class SecurityConfig {
     };
 
     private final CustomerJwtDecoder customerJwtDecoder;
+    private final ObjectMapper objectMapper;
 
-    public SecurityConfig(CustomerJwtDecoder customerJwtDecoder) {
+    public SecurityConfig(CustomerJwtDecoder customerJwtDecoder,ObjectMapper objectMapper) {
         this.customerJwtDecoder = customerJwtDecoder;
+        this.objectMapper = objectMapper;
     }
 
+    @Bean
+    public JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint() {
+        return new JwtAuthenticationEntryPoint(objectMapper);
+    }
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
 
@@ -44,8 +51,7 @@ public class SecurityConfig {
         httpSecurity.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
                         .decoder(customerJwtDecoder)
                         .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                .authenticationEntryPoint(new JwtAuthenticationEntryPoint()));
-
+                .authenticationEntryPoint(jwtAuthenticationEntryPoint()));
         httpSecurity.csrf(AbstractHttpConfigurer::disable);
         return httpSecurity.build();
     }

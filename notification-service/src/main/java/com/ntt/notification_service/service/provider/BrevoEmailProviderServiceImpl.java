@@ -1,12 +1,12 @@
 package com.ntt.notification_service.service.provider;
 
+import com.ntt.common_lib.exception.AppException;
 import com.ntt.notification_service.configuration.EmailProperties;
 import com.ntt.notification_service.dto.EmailRequest;
 import com.ntt.notification_service.dto.SendEmailRequest;
 import com.ntt.notification_service.dto.Sender;
 import com.ntt.notification_service.dto.response.EmailResponse;
-import com.ntt.notification_service.exception.AppException;
-import com.ntt.notification_service.exception.ErrorCode;
+import com.ntt.notification_service.exception.NotificationErrorCode;
 import com.ntt.notification_service.repository.httpclient.EmailClient;
 import com.ntt.notification_service.service.EmailProviderService;
 import feign.FeignException;
@@ -37,7 +37,7 @@ public class BrevoEmailProviderServiceImpl implements EmailProviderService {
 
         if (templateId == null) {
             log.error("Template ID not found for code: {}", request.getTemplateCode());
-            throw new AppException(ErrorCode.CANNOT_SEND_EMAIL);
+            throw new AppException(NotificationErrorCode.CANNOT_SEND_EMAIL);
         }
 
         EmailRequest emailRequest = EmailRequest.builder()
@@ -55,7 +55,7 @@ public class BrevoEmailProviderServiceImpl implements EmailProviderService {
         }
         catch(FeignException e){
             log.error("Brevo error detail: {}", e.contentUTF8());
-            throw new AppException(ErrorCode.CANNOT_SEND_EMAIL);
+            throw new AppException(NotificationErrorCode.CANNOT_SEND_EMAIL);
         }
     }
 }

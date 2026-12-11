@@ -1,13 +1,14 @@
 package com.ntt.identity_service.service;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 
+import java.util.List;
 import java.util.Optional;
 
-import org.junit.jupiter.api.Assertions;
+import com.ntt.common_lib.exception.AppException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -19,7 +20,6 @@ import org.springframework.test.context.TestPropertySource;
 
 import com.ntt.identity_service.dto.request.UserCreationRequest;
 import com.ntt.identity_service.entity.User;
-import com.ntt.identity_service.exception.AppException;
 import com.ntt.identity_service.repository.UserRepository;
 
 @SpringBootTest
@@ -51,7 +51,7 @@ public class UserServiceTest {
     }
 
     @Test
-    void createUser_validRequest_success() throws Exception {
+    void createUser_validRequest_success() {
         Mockito.when(userRepository.existsByUsername(anyString())).thenReturn(false);
         Mockito.when(userRepository.save(any())).thenReturn(user);
 
@@ -62,33 +62,63 @@ public class UserServiceTest {
     }
 
     @Test
-    void createUser_userExisted_fail() throws Exception {
+    void createUser_userExisted_fail() {
         Mockito.when(userRepository.existsByUsername(anyString())).thenReturn(false);
-        Mockito.when(userRepository.save(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException("User already exists"));
+        Mockito.when(userRepository.save(any()))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("User already exists"));
 
-        var exception = assertThrows(AppException.class, () -> userService.createUser(request));
-
-        Assertions.assertEquals(10301, exception.getErrorCode().getCode());
+        assertThatThrownBy(() -> userService.createUser(request))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode().getCode())
+                .isEqualTo(10301);
     }
 
     @Test
     @WithMockUser(username = "daylaclone2")
-    void getMyInfo_valid_success() throws Exception {
+    void getMyInfo_valid_success() {
         Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.of(user));
 
         var response = userService.getMyInfo();
 
-        Assertions.assertEquals(response.getUsername(), "daylaclone2");
-        Assertions.assertEquals(response.getId(), "cf3034564871");
+        assertThat(response.getUsername()).isEqualTo("daylaclone2");
+        assertThat(response.getId()).isEqualTo("cf3034564871");
     }
 
     @Test
     @WithMockUser(username = "daylaclone2")
-    void getMyInfo_indValid_fail() throws Exception {
-        Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.ofNullable(null));
+    void getMyInfo_indValid_fail() {
+        Mockito.when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
 
-        var exception = assertThrows(AppException.class, () -> userService.getMyInfo());
+        assertThatThrownBy(() -> userService.getMyInfo())
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode().getCode())
+                .isEqualTo(10300);
+    }
 
-        Assertions.assertEquals(10300, exception.getErrorCode().getCode());
+    @Test
+    void seedUser_validRequest_success() {
+        // Given
+        Mockito.when(userRepository.save(any())).thenReturn(user);
+
+        // When
+        var response = userService.seedUser(request);
+
+        // Then
+        assertThat(response.getId()).isEqualTo("cf3034564871");
+        assertThat(response.getUsername()).isEqualTo("daylaclone2");
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getUsers_adminRole_success() {
+        // Given
+        Mockito.when(userRepository.findAll()).thenReturn(List.of(user));
+
+        // When
+        var responses = userService.getUsers();
+
+        // Then
+        assertThat(responses).hasSize(1);
+        assertThat(responses.get(0).getUsername()).isEqualTo("daylaclone2");
     }
 }

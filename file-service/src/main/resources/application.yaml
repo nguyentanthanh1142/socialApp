@@ -39,3 +39,5 @@ management:
   endpoint:
     health:
       show-details: always
+jwt:
+  serviceKey: ${JWT_SERVICE_KEY}

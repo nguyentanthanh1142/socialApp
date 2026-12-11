@@ -2,14 +2,15 @@ package com.ntt.post_service.service;
 
 import com.ntt.common_lib.enums.FileOwnerType;
 import com.ntt.common_lib.event.PostUpdatedEvent;
+import com.ntt.common_lib.exception.AppException;
+import com.ntt.common_web.exception.CommonErrorCode;
 import com.ntt.post_service.dto.request.CommentCreationRequest;
 import com.ntt.post_service.dto.request.CommentUpdateRequest;
 import com.ntt.post_service.dto.response.CommentResponse;
 import com.ntt.post_service.enitity.Comment;
 import com.ntt.post_service.enitity.Post;
 import com.ntt.post_service.enums.MediaType;
-import com.ntt.post_service.exception.AppException;
-import com.ntt.post_service.exception.ErrorCode;
+import com.ntt.post_service.exception.PostErrorCode;
 import com.ntt.post_service.repository.CommentRepository;
 import com.ntt.post_service.mapper.CommentMapper;
 import com.ntt.post_service.repository.httpclient.FileClient;
@@ -63,10 +64,10 @@ public class CommentService {
                 } else if (contentType.startsWith("video")) {
                     mediaType = MediaType.VIDEO;
                     if (file.getSize() > 25L * 1024 * 1024) {
-                        throw new AppException(ErrorCode.VIDEO_TOO_LARGE);
+                        throw new AppException(PostErrorCode.VIDEO_TOO_LARGE);
                     }
                 } else {
-                    throw new AppException(ErrorCode.INVALID_FILE_FORMAT);
+                    throw new AppException(PostErrorCode.INVALID_FILE_FORMAT);
                 }
             }
             MultipartFile[] fileArray = new MultipartFile[]{file};
@@ -79,7 +80,7 @@ public class CommentService {
                 }
             } catch (Exception e) {
                 log.error("Failed to upload comment media: {}", e.getMessage());
-                throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION);
+                throw new AppException(CommonErrorCode.UNCATEGORIZED_EXCEPTION);
             }
         }
 
@@ -143,11 +144,11 @@ public class CommentService {
 
     public CommentResponse updateComment(String commentId, CommentUpdateRequest request) {
         Comment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+                .orElseThrow(() -> new AppException(PostErrorCode.COMMENT_NOT_FOUND));
 
         String currentUserId = getCurrentUserId();
         if (!comment.getUserId().equals(currentUserId)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED);
+            throw new AppException(CommonErrorCode.UNAUTHORIZED);
         }
 
         comment.setContent(request.getContent());
@@ -160,11 +161,11 @@ public class CommentService {
 
     public void deleteComment(String commentId) {
         Comment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+                .orElseThrow(() -> new AppException(PostErrorCode.COMMENT_NOT_FOUND));
 
         String currentUserId = getCurrentUserId();
         if (!comment.getUserId().equals(currentUserId)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED);
+            throw new AppException(CommonErrorCode.UNAUTHORIZED);
         }
 
         commentRepository.delete(comment);
@@ -197,7 +198,7 @@ public class CommentService {
 
     public void toggleLikeComment(String commentId) {
         Comment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+                .orElseThrow(() -> new AppException(PostErrorCode.COMMENT_NOT_FOUND));
 
         String currentUserId = getCurrentUserId();
 

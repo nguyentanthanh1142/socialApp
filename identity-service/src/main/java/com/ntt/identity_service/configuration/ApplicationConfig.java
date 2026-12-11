@@ -1,32 +1,31 @@
 package com.ntt.identity_service.configuration;
 
+import com.ntt.identity_service.service.DataInitializerService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import com.ntt.identity_service.service.DataInitializerService;
-
-import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
+import java.time.Clock;
 
 @Configuration
-@RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 public class ApplicationConfig {
 
-    DataInitializerService dataInitializerService;
+    @Bean
+    public Clock systemClock() {
+        return Clock.systemUTC();
+    }
 
     @Bean
     @ConditionalOnProperty(
-            prefix = "spring",
-            value = "datasource.driver-class-name",
+            prefix = "spring.datasource",
+            name = "driver-class-name",
             havingValue = "com.mysql.cj.jdbc.Driver")
-    ApplicationRunner applicationRunner() {
+    public ApplicationRunner applicationRunner(DataInitializerService dataInitializerService) {
         return args -> {
+            log.info("Initializing default admin user...");
             dataInitializerService.initAdminUser();
         };
     }
