@@ -60,3 +60,6 @@ Thumbs.db
 temp_seed_images/
 temp_seed_media/
 seed_output/
+
+
+identity-service/src/main/resources/certs/

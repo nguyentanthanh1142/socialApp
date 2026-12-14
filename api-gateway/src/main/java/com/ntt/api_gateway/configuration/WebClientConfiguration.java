@@ -2,6 +2,8 @@ package com.ntt.api_gateway.configuration;
 
 import com.ntt.api_gateway.repository.IdentityClient;
 import io.netty.channel.ChannelOption;
+import java.time.Duration;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,9 +15,6 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.support.WebClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 import reactor.netty.http.client.HttpClient;
-
-import java.time.Duration;
-import java.util.List;
 
 @Configuration
 public class WebClientConfiguration {
@@ -57,5 +56,4 @@ public class WebClientConfiguration {
 
         return httpServiceProxyFactory.createClient(IdentityClient.class);
     }
-
 }

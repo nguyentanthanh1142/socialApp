@@ -5,6 +5,11 @@ server:
 spring:
   application:
     name: post-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8080/identity/.well-known/jwks.json}
   data:
     redis:
       host: ${REDIS_HOST}
@@ -53,4 +58,3 @@ management:
       show-details: always
 jwt:
   serviceKey: ${JWT_SERVICE_KEY}
-  signerKey: ${JWT_SIGNER_KEY}

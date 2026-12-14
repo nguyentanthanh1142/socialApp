@@ -2,6 +2,7 @@ package com.ntt.admin_service.repository.httpclient;
 
 import com.ntt.admin_service.configuration.AuthenticationRequestInterceptor;
 import com.ntt.admin_service.dto.request.AuthenticationRequest;
+import com.ntt.admin_service.dto.request.LogoutRequest;
 import com.ntt.admin_service.dto.request.UserStatusUpdateRequest;
 import com.ntt.admin_service.dto.response.AdminUserResponse;
 import com.ntt.admin_service.dto.response.AuthenticationResponse;
@@ -21,6 +22,9 @@ public interface IdentityClient {
 
     @PostMapping(value = "/auth/token", produces = MediaType.APPLICATION_JSON_VALUE)
     ApiResponse<AuthenticationResponse> login(@RequestBody AuthenticationRequest request);
+
+    @PostMapping("/auth/logout")
+    ApiResponse<Void> logout(@RequestBody LogoutRequest request);
 
     @GetMapping(value = "/internal/admin/users", produces = MediaType.APPLICATION_JSON_VALUE)
     ApiResponse<PageResponse<AdminUserResponse>> getUsers(

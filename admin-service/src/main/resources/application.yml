@@ -18,8 +18,12 @@ app:
   services:
     identity: ${IDENTITY_SERVICE_URL:http://localhost:8080/identity}
     post: ${POST_SERVICE_URL:http://localhost:8083/post}
-  jwt:
-    cookie-name: ADMIN_TOKEN
+    jwt:
+      cookie-name: ADMIN_TOKEN
+    security:
+      jwt:
+        jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8080/identity/.well-known/jwks.json}
+        issuer: ${JWT_ISSUER:ntt.com}
 
 springdoc:
   api-docs:
@@ -39,3 +43,5 @@ management:
   endpoint:
     health:
       show-details: always
+jwt:
+  serviceKey: ${JWT_SERVICE_KEY:${JWT_SIGNER_KEY:dev-service-signing-key-change-in-prod}}

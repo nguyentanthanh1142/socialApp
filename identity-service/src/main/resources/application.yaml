@@ -33,8 +33,11 @@ outbound:
 
 jwt:
   signerKey: ${JWT_SIGNER_KEY}
-  valid-duration: 3600
-  refresh-duration: 36000
+  key-id: "social-app-key-2026-01"
+  private-key: "classpath:certs/private.pem"
+  public-key: "classpath:certs/public.pem"
+  valid-duration: 900 # 15 phút
+  refresh-duration: 604800
 app:
   services:
     profile: ${PROFILE_SERVICE_URL:http://localhost:8081/profile}
@@ -44,6 +47,8 @@ app:
     url: ${FRONTEND_URL:http://localhost:3000}
   seeder:
     secret-key: ${SEEDER_SECRET_KEY:my-seeder-secret-key}
+  security:
+    seed-users-enabled: ${APP_SECURITY_SEED_USERS_ENABLED:false}
 springdoc:
   api-docs:
     path: /v3/api-docs

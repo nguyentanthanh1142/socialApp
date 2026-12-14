@@ -3,11 +3,10 @@ package com.ntt.identity_service.service;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.JWSObject;
 import com.nimbusds.jose.JWSVerifier;
-import com.nimbusds.jose.Payload;
-import com.nimbusds.jose.crypto.MACSigner;
-import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.ntt.common_lib.event.UserCreationEvent;
@@ -39,11 +38,11 @@ import com.ntt.identity_service.repository.UserRepository;
 import com.ntt.identity_service.repository.httpClient.OutboundIdentityClient;
 import com.ntt.identity_service.repository.httpClient.OutboundUserClient;
 import com.ntt.identity_service.repository.httpClient.ProfileClient;
-import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.Year;
-import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -58,6 +57,7 @@ import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -69,8 +69,15 @@ import org.springframework.util.CollectionUtils;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AuthenticationService {
 
+    private static final String TOKEN_TYPE_ACCESS = "access";
+    private static final String TOKEN_TYPE_REFRESH = "refresh";
+    private static final String KEY_REVOKED_JTI = "revoked:jti:";
+    private static final String KEY_RT_STATE = "rt:state:";
+    private static final String KEY_RT_FAMILY = "rt:family:";
+
     UserRepository userRepository;
     InvalidatedTokenRepository invalidatedTokenRepository;
+    StringRedisTemplate stringRedisTemplate;
     OutboundIdentityClient outboundIdentityClient;
     OutboundUserClient outboundUserClient;
     ProfileClient profileClient;
@@ -79,6 +86,9 @@ public class AuthenticationService {
     UserMapper userMapper;
     KafkaTemplate<String, Object> kafkaTemplate;
     PasswordEncoder passwordEncoder;
+
+    RSAKey rsaSigningKey;
+    Clock clock;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -153,25 +163,27 @@ public class AuthenticationService {
             throw new AppException(IdentityErrorCode.EMAIL_NOT_VERIFIED);
         }
 
-        var token = generateToken(user);
-        return AuthenticationResponse.builder()
-                .token(token)
-                .authenticated(true)
-                .isFirstLogin(user.isFirstLogin())
-                .build();
+        String familyId = UUID.randomUUID().toString();
+        return issueTokenPair(user, familyId);
     }
 
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
         try {
-            var signToken = verifyToken(request.getToken(), true);
-            String jit = signToken.getJWTClaimsSet().getJWTID();
-            Date expirationDate = signToken.getJWTClaimsSet().getExpirationTime();
-            if (jit != null && expirationDate != null) {
-                InvalidatedToken invalidatedToken = InvalidatedToken.builder()
-                        .id(jit)
+            var signToken = verifyToken(request.getToken(), false);
+            JWTClaimsSet claims = signToken.getJWTClaimsSet();
+            String jti = claims.getJWTID();
+            Date expirationDate = claims.getExpirationTime();
+            String familyId = claims.getStringClaim("family_id");
+
+            if (jti != null && expirationDate != null) {
+                revokeJti(jti, expirationDate.toInstant());
+                invalidatedTokenRepository.save(InvalidatedToken.builder()
+                        .id(jti)
                         .expiryTime(expirationDate)
-                        .build();
-                invalidatedTokenRepository.save(invalidatedToken);
+                        .build());
+            }
+            if (familyId != null && !familyId.isBlank()) {
+                revokeFamily(familyId);
             }
         } catch (AppException e) {
             log.info("Logout token skipped: {}", e.getErrorCode());
@@ -190,41 +202,119 @@ public class AuthenticationService {
 
     public AuthenticationResponse refreshToken(RefreshRequest request) throws ParseException, JOSEException {
         var signJWT = verifyToken(request.getToken(), true);
+        JWTClaimsSet claims = signJWT.getJWTClaimsSet();
 
-        var jit = signJWT.getJWTClaimsSet().getJWTID();
-        var expiryTime = signJWT.getJWTClaimsSet().getExpirationTime();
+        String jti = claims.getJWTID();
+        String familyId = claims.getStringClaim("family_id");
+        String subject = claims.getSubject();
 
-        if (jit != null && expiryTime != null) {
-            InvalidatedToken invalidatedToken = InvalidatedToken.builder()
-                    .id(jit)
-                    .expiryTime(expiryTime)
-                    .build();
-            invalidatedTokenRepository.save(invalidatedToken);
-        }
-
-        var subject = signJWT.getJWTClaimsSet().getSubject();
-        if (subject == null || subject.isBlank()) {
+        if (jti == null || jti.isBlank() || familyId == null || familyId.isBlank()
+                || subject == null || subject.isBlank()) {
             throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
+
+        String stateKey = KEY_RT_STATE + jti;
+        String state = stringRedisTemplate.opsForValue().get(stateKey);
+
+        // Reuse detection: refresh token đã từng được xoay vòng nhưng lại bị dùng lại
+        if ("USED".equals(state)) {
+            log.warn("Refresh token reuse detected! Revoking familyId={}", familyId);
+            revokeFamily(familyId);
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
+        }
+
+        if (!"ACTIVE".equals(state)) {
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
+        }
+
+        // Đánh dấu refresh token cũ là USED (giữ TTL để phát hiện replay)
+        Long currentTtlSeconds = stringRedisTemplate.getExpire(stateKey);
+        Duration remainingTtl = (currentTtlSeconds != null && currentTtlSeconds > 0)
+                ? Duration.ofSeconds(currentTtlSeconds)
+                : Duration.ofSeconds(refreshDuration);
+        stringRedisTemplate.opsForValue().set(stateKey, "USED", remainingTtl);
 
         var user = userRepository
                 .findById(subject)
                 .orElseThrow(() -> new AppException(CommonErrorCode.UNAUTHENTICATED));
 
         if (user.getStatus() == UserStatus.BANNED) {
+            revokeFamily(familyId);
             throw new AppException(IdentityErrorCode.USER_BANNED);
         }
 
-        var token = generateToken(user);
-        return AuthenticationResponse.builder().token(token).authenticated(true).build();
+        return issueTokenPair(user, familyId);
     }
 
-    private SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
+    private AuthenticationResponse issueTokenPair(User user, String familyId) {
+        Instant now = Instant.now(clock);
+
+        String accessJti = UUID.randomUUID().toString();
+        String refreshJti = UUID.randomUUID().toString();
+
+        String accessToken = signJwt(
+                user,
+                TOKEN_TYPE_ACCESS,
+                accessJti,
+                familyId,
+                now,
+                now.plusSeconds(validDuration)
+        );
+
+        String refreshToken = signJwt(
+                user,
+                TOKEN_TYPE_REFRESH,
+                refreshJti,
+                familyId,
+                now,
+                now.plusSeconds(refreshDuration)
+        );
+
+        Duration rtTtl = Duration.ofSeconds(refreshDuration);
+        stringRedisTemplate.opsForValue().set(KEY_RT_STATE + refreshJti, "ACTIVE", rtTtl);
+        stringRedisTemplate.opsForSet().add(KEY_RT_FAMILY + familyId, refreshJti);
+        stringRedisTemplate.expire(KEY_RT_FAMILY + familyId, rtTtl);
+
+        return AuthenticationResponse.builder()
+                .token(accessToken)
+                .refreshToken(refreshToken)
+                .authenticated(true)
+                .isFirstLogin(user.isFirstLogin())
+                .build();
+    }
+
+    private void revokeJti(String jti, Instant expiresAt) {
+        Instant now = Instant.now(clock);
+        long remainingSeconds = Duration.between(now, expiresAt).getSeconds();
+        if (remainingSeconds > 0) {
+            stringRedisTemplate.opsForValue().set(
+                    KEY_REVOKED_JTI + jti,
+                    "1",
+                    Duration.ofSeconds(remainingSeconds)
+            );
+        }
+    }
+
+    private void revokeFamily(String familyId) {
+        String familyKey = KEY_RT_FAMILY + familyId;
+        Set<String> tokenIds = stringRedisTemplate.opsForSet().members(familyKey);
+        if (!CollectionUtils.isEmpty(tokenIds)) {
+            Instant now = Instant.now(clock);
+            Instant fallbackExpiry = now.plusSeconds(refreshDuration);
+            for (String rtJti : tokenIds) {
+                stringRedisTemplate.opsForValue().set(KEY_RT_STATE + rtJti, "REVOKED", Duration.ofSeconds(refreshDuration));
+                revokeJti(rtJti, fallbackExpiry);
+            }
+        }
+        stringRedisTemplate.delete(familyKey);
+    }
+
+    private SignedJWT verifyToken(String token, boolean requireRefreshToken) throws JOSEException, ParseException {
         if (token == null || token.isBlank()) {
             throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
-        JWSVerifier verifier = new MACVerifier(signerKey.getBytes(StandardCharsets.UTF_8));
+        JWSVerifier verifier = new RSASSAVerifier(rsaSigningKey.toRSAPublicKey());
         SignedJWT signedJWT = SignedJWT.parse(token);
 
         JWTClaimsSet claimsSet = signedJWT.getJWTClaimsSet();
@@ -239,42 +329,52 @@ public class AuthenticationService {
             throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
-        Instant expiryTime = isRefresh
-                ? issueDate.toInstant().plus(refreshDuration, ChronoUnit.SECONDS)
-                : expirationDate.toInstant();
+        String tokenType = claimsSet.getStringClaim("token_type");
+        if (requireRefreshToken && !TOKEN_TYPE_REFRESH.equals(tokenType)) {
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
+        }
+        if (!requireRefreshToken && TOKEN_TYPE_REFRESH.equals(tokenType)) {
+            throw new AppException(CommonErrorCode.UNAUTHENTICATED);
+        }
 
-        if (!expiryTime.isAfter(Instant.now())) {
+        Instant now = Instant.now(clock);
+        if (!expirationDate.toInstant().isAfter(now)) {
             log.info("Token expired for jwtId={}", claimsSet.getJWTID());
             throw new AppException(IdentityErrorCode.TOKEN_EXPIRED);
         }
 
-        String jit = claimsSet.getJWTID();
-        if (jit != null && invalidatedTokenRepository.existsById(jit)) {
-            log.info("Token invalidated JWTID: {}", jit);
+        String jti = claimsSet.getJWTID();
+        if (jti != null && (Boolean.TRUE.equals(stringRedisTemplate.hasKey(KEY_REVOKED_JTI + jti))
+                || invalidatedTokenRepository.existsById(jti))) {
+            log.info("Token invalidated JWTID: {}", jti);
             throw new AppException(CommonErrorCode.UNAUTHENTICATED);
         }
 
         return signedJWT;
     }
 
-    private String generateToken(User user) {
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
-        Instant now = Instant.now();
-        JWTClaimsSet jwtClaimsSet = new JWTClaimsSet.Builder()
+    private String signJwt(User user, String tokenType, String jti, String familyId, Instant issuedAt, Instant expiresAt) {
+        JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .keyID(rsaSigningKey.getKeyID())
+                .build();
+
+        JWTClaimsSet.Builder claimsBuilder = new JWTClaimsSet.Builder()
                 .subject(user.getId())
                 .issuer("ntt.com")
-                .issueTime(Date.from(now))
-                .expirationTime(Date.from(now.plus(validDuration, ChronoUnit.SECONDS)))
-                .jwtID(UUID.randomUUID().toString())
-                .claim("scope", buildScope(user))
-                .build();
-        Payload payload = new Payload(jwtClaimsSet.toJSONObject());
+                .issueTime(Date.from(issuedAt))
+                .expirationTime(Date.from(expiresAt))
+                .jwtID(jti)
+                .claim("token_type", tokenType)
+                .claim("family_id", familyId);
 
-        JWSObject jwsObject = new JWSObject(header, payload);
+        if (TOKEN_TYPE_ACCESS.equals(tokenType)) {
+            claimsBuilder.claim("scope", buildScope(user));
+        }
 
+        SignedJWT signedJWT = new SignedJWT(header, claimsBuilder.build());
         try {
-            jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
-            return jwsObject.serialize();
+            signedJWT.sign(new RSASSASigner(rsaSigningKey));
+            return signedJWT.serialize();
         } catch (JOSEException e) {
             log.error("JWT serialization failed", e);
             throw new RuntimeException(e);
@@ -347,12 +447,7 @@ public class AuthenticationService {
             }
         }
 
-        var token = generateToken(user);
-        return AuthenticationResponse.builder()
-                .token(token)
-                .authenticated(true)
-                .isFirstLogin(user.isFirstLogin())
-                .build();
+        return issueTokenPair(user, UUID.randomUUID().toString());
     }
 
     public VerifyEmailResponse verifyEmail(String token) {

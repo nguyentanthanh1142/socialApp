@@ -42,7 +42,8 @@ public class SecurityConfig {
     };
 
     private static final String[] PUBLIC_GET_ENDPOINTS = {
-            "/auth/verify"
+            "/auth/verify",
+            "/.well-known/jwks.json"
     };
 
     private static final String[] SWAGGER_ENDPOINTS = {

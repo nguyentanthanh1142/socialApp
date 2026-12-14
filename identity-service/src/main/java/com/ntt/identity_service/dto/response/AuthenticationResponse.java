@@ -12,4 +12,5 @@ public class AuthenticationResponse {
     String token;
     boolean authenticated;
     boolean isFirstLogin;
+    String refreshToken;
 }

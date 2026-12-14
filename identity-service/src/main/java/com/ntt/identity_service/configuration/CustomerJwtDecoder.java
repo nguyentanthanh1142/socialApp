@@ -1,51 +1,37 @@
 package com.ntt.identity_service.configuration;
 
-import java.nio.charset.StandardCharsets;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSVerifier;
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import java.text.ParseException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
-
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.JWSVerifier;
-import com.nimbusds.jose.crypto.MACVerifier;
-import com.nimbusds.jwt.JWTClaimsSet;
-import com.nimbusds.jwt.SignedJWT;
-import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
-import org.springframework.util.Assert;
 
 @Component
+@RequiredArgsConstructor
 public class CustomerJwtDecoder implements JwtDecoder {
-    private final String signerKey;
+
+    private final RSAKey rsaSigningKey;
     private final Clock clock;
-
-    public CustomerJwtDecoder(
-            @Value("${jwt.signerKey}") String signerKey,
-            Clock clock
-    ) {
-        this.signerKey = signerKey;
-        this.clock = clock;
-    }
-
-    @PostConstruct
-    void validateKey() {
-        Assert.hasText(signerKey, "jwt.signerKey must not be empty");
-    }
 
     @Override
     public Jwt decode(String token) throws JwtException {
         try {
             SignedJWT signedJWT = SignedJWT.parse(token);
 
-            JWSVerifier verifier = new MACVerifier(signerKey.getBytes(StandardCharsets.UTF_8));
+            JWSVerifier verifier = new RSASSAVerifier(rsaSigningKey.toRSAPublicKey());
             if (!signedJWT.verify(verifier)) {
                 throw new BadJwtException("Invalid JWT signature");
             }

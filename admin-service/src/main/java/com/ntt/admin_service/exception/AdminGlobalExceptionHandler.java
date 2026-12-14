@@ -17,9 +17,9 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import lombok.extern.slf4j.Slf4j;
 
-@RestControllerAdvice
+@RestControllerAdvice("adminGlobalExceptionHandler")
 @Slf4j
-public class GlobalExceptionHandler {
+public class AdminGlobalExceptionHandler {
 
     private static final String MIN_ATTRIBUTE = "min";
 
