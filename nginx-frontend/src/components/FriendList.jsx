@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useContext, useMemo } from "react";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import Divider from "@mui/material/Divider";
 import List from "@mui/material/List";
@@ -11,6 +11,7 @@ import MinimizedChatList from "./MinimizedChatList";
 import { FriendListItem } from "./FriendListItem";
 import { useFriendChat } from "../features/chat/hooks/useFriendChat";
 import { PresenceProvider } from "../providers/PresenceProvider";
+import { AuthContext } from "../context/AuthContext";
 import { getCurrentUserId } from "../features/auth/services/authenticationService";
 
 export default function FriendList() {
@@ -29,9 +30,14 @@ export default function FriendList() {
     handleRestoreChat,
   } = useFriendChat();
 
-  const currentUserId = getCurrentUserId();
+  const authContext = useContext(AuthContext);
+  const authUserId = authContext?.userId;
+  const currentUserId = useMemo(
+    () => authUserId || getCurrentUserId(),
+    [authUserId]
+  );
 
-  const userIds = React.useMemo(() => {
+  const userIds = useMemo(() => {
     if (!contacts) return [];
     return contacts
       .map((contact) => {

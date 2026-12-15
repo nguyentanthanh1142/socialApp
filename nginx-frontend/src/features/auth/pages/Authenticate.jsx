@@ -4,12 +4,10 @@ import { useContext, useEffect, useState, useRef } from "react";
 import { setToken } from "@/storage/localStorageService";
 import { Box, CircularProgress, Typography, Snackbar, Alert } from "@mui/material";
 import { outbound } from "../services/authenticationService";
-import { useSocket } from "@/providers/SocketProvider";
 import { AuthContext } from "@/context/AuthContext";
 
 export default function Authenticate() {
     const navigate = useNavigate();
-    const { reconnect } = useSocket();
     const { refresh, verifySession } = useContext(AuthContext);
     const [snackBarMessage, setSnackBarMessage] = useState("");
     const [snackBarOpen, setSnackBarOpen] = useState(false);
@@ -42,9 +40,6 @@ export default function Authenticate() {
 
                 if (token) {
                     setToken(token);
-                    if (typeof reconnect === "function") {
-                        reconnect();
-                    }
                 }
 
                 // 🟢 Gọi hàm xác minh phiên & load User Profile vào Context
@@ -71,7 +66,7 @@ export default function Authenticate() {
         };
 
         handleAuthenticate();
-    }, [navigate, reconnect, refresh, verifySession]);
+    }, [navigate, refresh, verifySession]);
 
     return (
         <>

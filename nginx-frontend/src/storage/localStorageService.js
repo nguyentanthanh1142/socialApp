@@ -12,8 +12,7 @@ export const getToken = () => localStorage.getItem(KEY_TOKEN);
 
 export const removeToken = () => localStorage.removeItem(KEY_TOKEN);
 
-export const isTokenValid = () => {
-  const token = getToken();
+export const isTokenValid = (token = getToken()) => {
   if (!token) return false;
 
   try {

@@ -48,8 +48,10 @@ export default function NotificationMenu({ anchorEl, open, onClose }) {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    setPage(1);
+    if (!open) {
+      setPage(1);
+      return;
+    }
     fetchNotifications(1, true);
   }, [open, fetchNotifications]);
 
@@ -76,7 +78,7 @@ export default function NotificationMenu({ anchorEl, open, onClose }) {
     return () => {
       if (observer.current) observer.current.disconnect();
     };
-  }, [notifications, open, loading, page, totalPages]);
+  }, [notifications.length, open, loading, page, totalPages]);
 
   return (
     <Menu

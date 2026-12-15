@@ -2,7 +2,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useChat } from "@/providers/ChatProvider";
 import useInfiniteScroll from "@/shared/hooks/useInfiniteScroll";
 import { getListContactRelation } from "@/features/friends/services/friendService";
-import { getCurrentUserId } from "@/features/auth/services/authenticationService";
+import {
+  getCurrentUserId,
+  isAuthenticated,
+} from "@/features/auth/services/authenticationService";
 
 const normalizeContact = (item) => {
   const currentUserId = getCurrentUserId();
@@ -28,7 +31,7 @@ const normalizeContact = (item) => {
   };
 };
 
-export function useFriendChat() {
+export function useFriendChat({ autoLoad = true } = {}) {
   const {
     messagesMap = {},
     loadMessages = () => {},
@@ -49,6 +52,7 @@ export function useFriendChat() {
   const initialLoadedRef = useRef(false);
 
   const loadContacts = useCallback(async () => {
+    if (!isAuthenticated()) return;
     setLoading(true);
     setError(null);
     try {
@@ -69,9 +73,9 @@ export function useFriendChat() {
   }, []);
 
   useEffect(() => {
-    if (initialLoadedRef.current) return;
+    if (!autoLoad || initialLoadedRef.current) return;
     loadContacts();
-  }, [loadContacts]);
+  }, [autoLoad, loadContacts]);
 
   const fetchNextPage = useCallback(async () => {
     if (loadingMore || !hasNext) return;

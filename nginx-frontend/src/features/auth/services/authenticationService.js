@@ -10,6 +10,7 @@ import {
 import httpClient, { axiosPublicClient } from "@/api/httpClient";
 import { API } from "@/configurations/configuration";
 import { jwtDecode } from "jwt-decode";
+import { disconnectSocket } from "@/services/socketService";
 
 export const logIn = async (username, password) => {
   const response = await axiosPublicClient.post(API.LOGIN, {
@@ -53,6 +54,7 @@ export const register = async (
 };
 
 export const logOut = () => {
+  disconnectSocket();
   removeToken();
   removeFirstLogin();
 };

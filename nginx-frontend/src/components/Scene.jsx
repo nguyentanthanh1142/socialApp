@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
@@ -24,20 +24,20 @@ function Scene({ sideMenu, hideSideMenu = false, children }) {
   const theme = useTheme();
   const { subscribe } = useSocket();
 
-  const handleDrawerClose = () => {
+  const handleDrawerClose = useCallback(() => {
     setIsClosing(true);
     setMobileOpen(false);
-  };
+  }, []);
 
-  const handleDrawerTransitionEnd = () => {
+  const handleDrawerTransitionEnd = useCallback(() => {
     setIsClosing(false);
-  };
+  }, []);
 
-  const handleDrawerToggle = () => {
+  const handleDrawerToggle = useCallback(() => {
     if (!isClosing) {
       setMobileOpen((prev) => !prev);
     }
-  };
+  }, [isClosing]);
 
   useEffect(() => {
     const handleNotification = (notification) => {

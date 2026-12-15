@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
     Box,
     Menu,
@@ -19,77 +19,63 @@ export default function FriendsRequestMenu({ anchorEl, open, onClose }) {
     const [notifications, setNotifications] = useState([]);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [hasMore, setHasMore] = useState(false);
-    const observer = useRef();
+    const [loading, setLoading] = useState(false);
+    const observer = useRef(null);
     const [error, setError] = useState(null);
     const lastElementRef = useRef(null);
 
-    const fetchNotifications = async () => {
+    const fetchNotifications = useCallback(async (pageToLoad, replace = false) => {
         setLoading(true);
         setError(null);
         try {
-            const response = await getMyNotifications(page);
-            const nextNotifications = response?.data?.result?.data || [];
-            setTotalPages(response?.data?.result?.totalPages || 0);
-            setNotifications((prevNotifications) => [...prevNotifications, ...nextNotifications]);
-            setHasMore(nextNotifications.length > 0);
-        } catch (error) {
-            console.error(error);
+            const response = await getMyNotifications(pageToLoad);
+            const result = response?.data?.result;
+            const nextNotifications = result?.data || [];
+            setTotalPages(result?.totalPages || 0);
+            setNotifications((prevNotifications) =>
+                replace ? nextNotifications : [...prevNotifications, ...nextNotifications]
+            );
+        } catch (err) {
+            console.error(err);
             setError("Unable to load friend requests right now.");
-            if (page === 1) {
+            if (pageToLoad === 1) {
                 setNotifications([]);
             }
-            setHasMore(false);
         } finally {
             setLoading(false);
         }
-    };
-
-    // const handleNotifications = () => {
-    //     console.log("New post content:", newPostContent);
-    //     handleCloseDialog();
-
-    //     createPost(newPostContent)
-    //         .then((response) => {
-    //             console.log("Post created successfully:", response.data);
-    //             setPosts((prevPosts) => [response.data.result, ...prevPosts]);
-    //             setNewPostContent("");
-    //             setSnackbarMessage("Post created successfully!");
-    //             setSnackbarSeverity("success");
-    //             setSnackbarOpen(true);
-    //         })
-    //         .catch((error) => {
-    //             console.error("Error creating post:", error);
-    //             setSnackbarMessage("Failed to create post. Please try again.");
-    //             setSnackbarSeverity("error");
-    //             setSnackbarOpen(true);
-    //         });
-    // };
+    }, []);
 
     useEffect(() => {
-        // loadPosts(page);
-        fetchNotifications(page);
-    }, [page]);
-
+        if (!open) {
+            setPage(1);
+            return;
+        }
+        fetchNotifications(1, true);
+    }, [open, fetchNotifications]);
 
     useEffect(() => {
-        if (!hasMore) return;
+        if (!open || page <= 1) return;
+        fetchNotifications(page, false);
+    }, [page, open, fetchNotifications]);
+
+    useEffect(() => {
+        if (!open || loading || page >= totalPages) return undefined;
 
         if (observer.current) observer.current.disconnect();
         observer.current = new IntersectionObserver((entries) => {
-            if (entries[0].isIntersecting) {
-                if (page < totalPages) {
-                    setPage((prevPage) => prevPage + 1);
-                }
+            if (entries[0]?.isIntersecting && page < totalPages && !loading) {
+                setPage((prevPage) => prevPage + 1);
             }
         });
         if (lastElementRef.current) {
             observer.current.observe(lastElementRef.current);
         }
 
-        setHasMore(false);
-    }, [hasMore]);
+        return () => {
+            if (observer.current) observer.current.disconnect();
+        };
+    }, [notifications.length, open, loading, page, totalPages]);
 
     return (
         <Menu
@@ -130,7 +116,7 @@ export default function FriendsRequestMenu({ anchorEl, open, onClose }) {
                     <Alert
                         severity="warning"
                         action={
-                            <Button color="inherit" size="small" onClick={fetchNotifications}>
+                            <Button color="inherit" size="small" onClick={() => fetchNotifications(1, true)}>
                                 Retry
                             </Button>
                         }

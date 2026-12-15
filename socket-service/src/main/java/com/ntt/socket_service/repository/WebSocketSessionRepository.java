@@ -13,5 +13,5 @@ public interface WebSocketSessionRepository extends MongoRepository<WebSocketSes
     List<WebSocketSession> findAllByUserId(String userIds);
     WebSocketSession findBySocketSessionId(String socketSessionId);
     WebSocketSession findByUserIdAndSocketSessionId(String userId, String socketSessionId);
-//    List<WebSocketSession> findBySocketSessionId(String socketSessionId);
+    WebSocketSession findByUserIdAndDeviceId(String userId, String deviceId);
 }

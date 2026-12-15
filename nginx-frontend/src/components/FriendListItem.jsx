@@ -26,7 +26,7 @@ const StyledBadge = styled(Badge)(({ theme }) => ({
   },
 }));
 
-export const FriendListItem = ({ conversation, onClick, lastElementRef }) => {
+export const FriendListItem = React.memo(({ conversation, onClick, lastElementRef }) => {
   const { isOnline } = useFriendPresence(conversation);
 
   return (
@@ -61,4 +61,4 @@ export const FriendListItem = ({ conversation, onClick, lastElementRef }) => {
       </ListItemButton>
     </ListItem>
   );
-};
+});

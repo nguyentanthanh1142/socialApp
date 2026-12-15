@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   Box,
   Menu,
@@ -24,9 +24,9 @@ export default function MessageMenu({ anchorEl, open, onClose }) {
     lastElementRef,
     loadConversations,
     openChatBox,
-  } = useFriendChat();
+  } = useFriendChat({ autoLoad: false });
 
-  const currentUserId = getCurrentUserId();
+  const currentUserId = useMemo(() => getCurrentUserId(), []);
 
   // Mỗi khi Menu được mở lên, gọi lại hàm load conversations để cập nhật dữ liệu mới nhất
   useEffect(() => {

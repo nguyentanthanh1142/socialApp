@@ -14,20 +14,21 @@ export const PresenceProvider = ({ children, userIds = [] }) => {
   const { subscribe } = useSocket();
   const [presences, setPresences] = useState({});
 
-  const stableUserIds = useMemo(() => {
-    return Array.from(new Set((userIds || []).filter(Boolean))).sort();
+  const userIdsKey = useMemo(() => {
+    return Array.from(new Set((userIds || []).filter(Boolean)))
+      .sort()
+      .join(",");
   }, [userIds]);
 
-  const userIdsKey = stableUserIds.join(",");
-
   useEffect(() => {
+    if (!userIdsKey) return undefined;
+
     let cancelled = false;
+    const idsToFetch = userIdsKey.split(",");
 
     const fetchInitialPresences = async () => {
-      if (stableUserIds.length === 0) return;
-
       try {
-        const response = await getPresencesBatch(stableUserIds);
+        const response = await getPresencesBatch(idsToFetch);
         const resData = response?.data || response;
         const actualData = resData?.result || resData;
 
@@ -43,20 +44,30 @@ export const PresenceProvider = ({ children, userIds = [] }) => {
     return () => {
       cancelled = true;
     };
-  }, [userIdsKey, stableUserIds]);
+  }, [userIdsKey]);
 
   useEffect(() => {
     if (!subscribe) return undefined;
 
     const unsubscribe = subscribe("user_presence_changed", (data) => {
       if (!data?.userId) return;
-      setPresences((prev) => ({
-        ...prev,
-        [data.userId]: {
-          status: data.status,
-          lastSeen: data.lastSeen,
-        },
-      }));
+      setPresences((prev) => {
+        const current = prev[data.userId];
+        if (
+          current &&
+          current.status === data.status &&
+          current.lastSeen === data.lastSeen
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          [data.userId]: {
+            status: data.status,
+            lastSeen: data.lastSeen,
+          },
+        };
+      });
     });
 
     return () => {

@@ -6,7 +6,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { useLocation } from "react-router-dom";
 import { useSocket } from "./SocketProvider";
+import { isSocketBlockedPath } from "../services/socketService";
 import {
   createOrGetConversation,
   createMessage,
@@ -15,7 +17,7 @@ import {
 } from "../features/chat/services/chatService";
 import { isAuthenticated } from "../features/auth/services/authenticationService";
 import { AuthContext } from "../context/AuthContext";
-import { ChatContext } from "../context/ChatContext"; // Import đúng từ file ChatContext.jsx vừa tạo
+import { ChatContext } from "../context/ChatContext";
 
 const filterUnique = (list) => {
   const uniqueMap = new Map();
@@ -28,9 +30,11 @@ const filterUnique = (list) => {
 };
 
 export const ChatProvider = ({ children }) => {
-  const { subscribe, emit } = useSocket();
+  const { pathname } = useLocation();
+  const { subscribe, emit, connected } = useSocket();
   const authContext = useContext(AuthContext);
-  const isAuth = authContext?.isAuthenticated;
+  const isAuth = Boolean(authContext?.isAuthenticated);
+  const canUseChat = isAuth && !isSocketBlockedPath(pathname);
 
   const [messagesMap, setMessagesMap] = useState({});
   const [conversations, setConversations] = useState([]);
@@ -49,12 +53,21 @@ export const ChatProvider = ({ children }) => {
 
   const openedIdsRef = useRef(openedConversationIds);
   const conversationsRef = useRef(conversations);
+  const messagesMapRef = useRef(messagesMap);
+  const connectedRef = useRef(connected);
+  const canUseChatRef = useRef(canUseChat);
   const loadingMessagesRef = useRef(new Set());
+
+  connectedRef.current = connected;
+  canUseChatRef.current = canUseChat;
 
   useEffect(() => {
     openedIdsRef.current = openedConversationIds;
     try {
-      localStorage.setItem("opened_conversations", JSON.stringify(openedConversationIds));
+      localStorage.setItem(
+        "opened_conversations",
+        JSON.stringify(openedConversationIds)
+      );
     } catch (e) {
       console.error("Failed to save opened conversations to localStorage", e);
     }
@@ -64,32 +77,23 @@ export const ChatProvider = ({ children }) => {
     conversationsRef.current = conversations;
   }, [conversations]);
 
-  // Hàm join phòng an toàn
   useEffect(() => {
-    const joinAllOpenedRooms = () => {
-      const currentOpened = openedIdsRef.current;
-      if (currentOpened && currentOpened.length > 0) {
-        currentOpened.forEach((conversationId) => {
-          if (conversationId) {
-            emit("join_room", { conversationId });
-          }
-        });
-      }
-    };
+    messagesMapRef.current = messagesMap;
+  }, [messagesMap]);
 
-    const unsubscribeConnect = subscribe("connect", () => {
-      joinAllOpenedRooms();
-    });
+  // Join all opened rooms whenever socket connects or reconnects on an allowed route
+  useEffect(() => {
+    if (!connected || !canUseChat) return;
 
-    const timer = setTimeout(() => {
-      joinAllOpenedRooms();
-    }, 1000);
-
-    return () => {
-      if (typeof unsubscribeConnect === "function") unsubscribeConnect();
-      clearTimeout(timer);
-    };
-  }, [subscribe, emit]);
+    const currentOpened = openedIdsRef.current;
+    if (currentOpened && currentOpened.length > 0) {
+      currentOpened.forEach((conversationId) => {
+        if (conversationId) {
+          emit("join_room", { conversationId });
+        }
+      });
+    }
+  }, [connected, canUseChat, emit]);
 
   // Xử lý khi có tin nhắn đến từ Socket
   const handleIncomingMessage = useCallback((rawEvent) => {
@@ -131,8 +135,10 @@ export const ChatProvider = ({ children }) => {
     });
 
     setConversations((previous) => {
+      let changed = false;
       const updated = previous.map((conversation) => {
         if (conversation.id === conversationId) {
+          changed = true;
           const isOpened = openedIdsRef.current.includes(conversationId);
           return {
             ...conversation,
@@ -143,7 +149,7 @@ export const ChatProvider = ({ children }) => {
         }
         return conversation;
       });
-      return filterUnique(updated);
+      return changed ? filterUnique(updated) : previous;
     });
   }, []);
 
@@ -164,24 +170,26 @@ export const ChatProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (isAuth || isAuthenticated()) {
+    if (canUseChat) {
       loadConversations();
-    } else {
+    } else if (!isAuth && !isAuthenticated()) {
       setConversations([]);
       setMessagesMap({});
+      setTypingMap({});
+      setOpenedConversationIds([]);
+      loadingMessagesRef.current.clear();
+      try {
+        localStorage.removeItem("opened_conversations");
+      } catch (e) {
+        // Bỏ qua lỗi lưu trữ trình duyệt
+      }
     }
-  }, [isAuth, loadConversations]);
+  }, [canUseChat, isAuth, loadConversations]);
 
   const loadMessages = useCallback(async (conversationId) => {
     if (!conversationId) return;
     if (loadingMessagesRef.current.has(conversationId)) return;
-
-    let alreadyLoaded = false;
-    setMessagesMap((previous) => {
-      if (previous[conversationId]) alreadyLoaded = true;
-      return previous;
-    });
-    if (alreadyLoaded) return;
+    if (messagesMapRef.current[conversationId]) return;
 
     loadingMessagesRef.current.add(conversationId);
     try {
@@ -210,25 +218,30 @@ export const ChatProvider = ({ children }) => {
     }
   }, []);
 
-  const markConversationOpened = useCallback((conversationId) => {
-    if (!conversationId) return;
+  const markConversationOpened = useCallback(
+    (conversationId) => {
+      if (!conversationId) return;
 
-    emit("join_room", { conversationId });
+      if (connectedRef.current && canUseChatRef.current) {
+        emit("join_room", { conversationId });
+      }
 
-    setOpenedConversationIds((previous) =>
-      previous.includes(conversationId)
-        ? previous
-        : [...previous, conversationId]
-    );
+      setOpenedConversationIds((previous) =>
+        previous.includes(conversationId)
+          ? previous
+          : [...previous, conversationId]
+      );
 
-    setConversations((previous) =>
-      previous.map((conversation) =>
-        conversation.id === conversationId
-          ? { ...conversation, unread: 0 }
-          : conversation
-      )
-    );
-  }, [emit]);
+      setConversations((previous) =>
+        previous.map((conversation) =>
+          conversation.id === conversationId
+            ? { ...conversation, unread: 0 }
+            : conversation
+        )
+      );
+    },
+    [emit]
+  );
 
   const markConversationClosed = useCallback((conversationId) => {
     if (!conversationId) return;
@@ -257,80 +270,86 @@ export const ChatProvider = ({ children }) => {
     }
   }, []);
 
-  const sendMessageToConversation = useCallback(async (conversationId, content) => {
-    if (!content?.trim() || !conversationId) return;
+  const sendMessageToConversation = useCallback(
+    async (conversationId, content) => {
+      if (!content?.trim() || !conversationId) return;
 
-    try {
-      const response = await createMessage({
-        conversationId,
-        message: content,
-      });
-
-      const sentMessage = response?.data?.result;
-
-      if (sentMessage) {
-        setConversations((previous) => {
-          const updated = previous.map((conversation) => {
-            if (conversation.id === conversationId) {
-              return {
-                ...conversation,
-                lastMessage: sentMessage.message,
-                lastTimestamp: sentMessage.createdDate,
-              };
-            }
-            return conversation;
-          });
-          return filterUnique(updated);
-        });
-      }
-
-      return sentMessage;
-    } catch (err) {
-      console.error("Failed to send message to conversation:", err);
-      throw err;
-    }
-  }, []);
-
-  const sendMessageToUser = useCallback(async (userId, content) => {
-    if (!content?.trim() || !userId) return;
-
-    let conversationId = null;
-
-    const existingByParticipant = conversationsRef.current.find((c) => {
-      if (c.type === "DIRECT" && c.participants) {
-        return c.participants.some(
-          (p) => String(p.userId || p.id) === String(userId)
-        );
-      }
-      return false;
-    });
-
-    if (existingByParticipant) {
-      conversationId = existingByParticipant.id;
-    } else {
       try {
-        const response = await createOrGetConversation({
-          type: "DIRECT",
-          participantIds: [userId],
+        const response = await createMessage({
+          conversationId,
+          message: content,
         });
 
-        const newConversation = response?.data?.result;
-        if (!newConversation?.id) {
-          throw new Error("Unable to get or create conversation");
+        const sentMessage = response?.data?.result;
+
+        if (sentMessage) {
+          setConversations((previous) => {
+            const updated = previous.map((conversation) => {
+              if (conversation.id === conversationId) {
+                return {
+                  ...conversation,
+                  lastMessage: sentMessage.message,
+                  lastTimestamp: sentMessage.createdDate,
+                };
+              }
+              return conversation;
+            });
+            return filterUnique(updated);
+          });
         }
 
-        conversationId = newConversation.id;
-        setConversations((previous) =>
-          filterUnique([newConversation, ...previous])
-        );
+        return sentMessage;
       } catch (err) {
-        console.error("Failed to get or create conversation for user:", err);
+        console.error("Failed to send message to conversation:", err);
         throw err;
       }
-    }
+    },
+    []
+  );
 
-    return await sendMessageToConversation(conversationId, content);
-  }, [sendMessageToConversation]);
+  const sendMessageToUser = useCallback(
+    async (userId, content) => {
+      if (!content?.trim() || !userId) return;
+
+      let conversationId = null;
+
+      const existingByParticipant = conversationsRef.current.find((c) => {
+        if (c.type === "DIRECT" && c.participants) {
+          return c.participants.some(
+            (p) => String(p.userId || p.id) === String(userId)
+          );
+        }
+        return false;
+      });
+
+      if (existingByParticipant) {
+        conversationId = existingByParticipant.id;
+      } else {
+        try {
+          const response = await createOrGetConversation({
+            type: "DIRECT",
+            participantIds: [userId],
+          });
+
+          const newConversation = response?.data?.result;
+          if (!newConversation?.id) {
+            throw new Error("Unable to get or create conversation");
+          }
+
+          conversationId = newConversation.id;
+          setConversations((previous) =>
+            filterUnique([newConversation, ...previous])
+          );
+        } catch (err) {
+          console.error("Failed to get or create conversation for user:", err);
+          throw err;
+        }
+      }
+
+      return await sendMessageToConversation(conversationId, content);
+    },
+    [sendMessageToConversation]
+  );
 
   useEffect(() => {
     const unsubscribe = subscribe("chat_message", handleIncomingMessage);
@@ -352,10 +371,13 @@ export const ChatProvider = ({ children }) => {
     const { conversationId, isTyping } = event || {};
     if (!conversationId) return;
 
-    setTypingMap((prev) => ({
-      ...prev,
-      [conversationId]: isTyping,
-    }));
+    setTypingMap((prev) => {
+      if (prev[conversationId] === isTyping) return prev;
+      return {
+        ...prev,
+        [conversationId]: isTyping,
+      };
+    });
   }, []);
 
   useEffect(() => {
@@ -365,11 +387,18 @@ export const ChatProvider = ({ children }) => {
     };
   }, [subscribe, handleIncomingTyping]);
 
-  const sendTyping = useCallback((conversationId, isTyping) => {
-    if (typeof emit === "function") {
-      emit("typing_start", { conversationId, isTyping });
-    }
-  }, [emit]);
+  const sendTyping = useCallback(
+    (conversationId, isTyping) => {
+      if (
+        connectedRef.current &&
+        canUseChatRef.current &&
+        typeof emit === "function"
+      ) {
+        emit("typing_start", { conversationId, isTyping });
+      }
+    },
+    [emit]
+  );
 
   const value = useMemo(
     () => ({

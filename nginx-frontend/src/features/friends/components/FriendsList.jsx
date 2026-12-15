@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Alert, Box, Button, CircularProgress, Grid } from "@mui/material";
 import { getMyFriendsList } from "../services/friendService";
@@ -11,7 +11,7 @@ function FriendsList() {
     const [error, setError] = useState(null);
     const navigate = useNavigate();
 
-    const loadFriends = async () => {
+    const loadFriends = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
@@ -24,7 +24,7 @@ function FriendsList() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         if (!isAuthenticated()) {
@@ -33,7 +33,7 @@ function FriendsList() {
         }
 
         loadFriends();
-    }, [navigate]);
+    }, [navigate, loadFriends]);
 
     return (
         <Box>

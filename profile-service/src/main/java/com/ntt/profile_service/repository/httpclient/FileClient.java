@@ -3,7 +3,7 @@ package com.ntt.profile_service.repository.httpclient;
 import com.ntt.common_lib.dto.ApiResponse;
 import com.ntt.common_lib.dto.FileResponse;
 import com.ntt.common_lib.enums.FileOwnerType;
-import com.ntt.profile_service.configuration.FeignConfiguration;
+import com.ntt.common_web.internal.InternalFeignConfiguration;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -12,7 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 @FeignClient(name = "file-service", url = "${app.services.file-service}",
-        configuration = FeignConfiguration.class)
+        configuration = InternalFeignConfiguration.class)
 public interface FileClient {
     @PostMapping(value = "/media/upload/{fileOwnerType}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     ApiResponse<List<FileResponse>> uploadMedia(@RequestPart("files") MultipartFile[] file,

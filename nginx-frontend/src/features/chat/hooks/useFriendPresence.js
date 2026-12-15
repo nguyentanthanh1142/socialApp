@@ -1,8 +1,15 @@
+import { useContext, useMemo } from "react";
+import { AuthContext } from "@/context/AuthContext";
 import { usePresence } from "@/providers/PresenceProvider";
 import { getCurrentUserId } from "@/features/auth/services/authenticationService";
 
 export const useFriendPresence = (conversation) => {
-  const currentUserId = getCurrentUserId();
+  const authContext = useContext(AuthContext);
+  const authUserId = authContext?.userId;
+  const currentUserId = useMemo(
+    () => authUserId || getCurrentUserId(),
+    [authUserId]
+  );
 
   const targetParticipant = conversation?.participants?.find((participant) => {
     return String(participant.userId) !== String(currentUserId);

@@ -22,10 +22,13 @@ import { formatLocaleTime } from "../utils/dateUtils";
 
 
 
+const EMPTY_MESSAGES = [];
+
 export default function ChatBox({ conversation, onClose, onMinimize }) {
   const [message, setMessage] = useState("");
   const messageContainerRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const lastTypingEmitRef = useRef(0);
 
   const {
     messagesMap = {},
@@ -38,7 +41,7 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
   const [error, setError] = useState(null);
   const [loadingMessages, setLoadingMessages] = useState(true);
 
-  const currentMessages = messagesMap[conversation.id] || [];
+  const currentMessages = messagesMap[conversation.id] || EMPTY_MESSAGES;
   const isTyping = typingMap[conversation.id];
 
   useEffect(() => {
@@ -75,12 +78,22 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
     messageContainerRef.current.scrollTop = messageContainerRef.current.scrollHeight;
   }, [currentMessages]);
 
-  // Xử lý gõ phím và gửi trạng thái đang gõ
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  // Xử lý gõ phím và gửi trạng thái đang gõ (throttle để tránh spam socket)
   const handleInputChange = (e) => {
     const value = e.target.value;
     setMessage(value);
 
-    if (sendTyping) {
+    const now = Date.now();
+    if (sendTyping && now - lastTypingEmitRef.current > 1000) {
+      lastTypingEmitRef.current = now;
       sendTyping(conversation.id, true);
     }
 
@@ -89,6 +102,7 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
     }
 
     typingTimeoutRef.current = setTimeout(() => {
+      lastTypingEmitRef.current = 0;
       if (sendTyping) {
         sendTyping(conversation.id, false);
       }
@@ -102,9 +116,10 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
 
       // Khi gửi tin nhắn thì hủy timeout đang đếm ngược và báo dừng gõ ngay lập tức
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      if (sendTyping) {
+      if (lastTypingEmitRef.current > 0 && sendTyping) {
         sendTyping(conversation.id, false);
       }
+      lastTypingEmitRef.current = 0;
 
       await sendMessage(conversation.id, message);
       setMessage("");
@@ -285,7 +300,6 @@ export default function ChatBox({ conversation, onClose, onMinimize }) {
                       alignSelf: "flex-end",
                       width: 32,
                       height: 32,
-                      bgcolor: "#1976d2",
                       bgcolor: "action.hover",
                     }}
                   />

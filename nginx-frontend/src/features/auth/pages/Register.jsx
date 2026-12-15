@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getToken } from "@/storage/localStorageService";
-import { register } from "../services/authenticationService";
+import { register, isAuthenticated } from "../services/authenticationService";
 import RegisterForm from "../components/RegisterForm";
 
 export default function Register() {
@@ -17,9 +16,8 @@ export default function Register() {
   const [snackBarSeverity, setSnackBarSeverity] = useState("success");
 
   useEffect(() => {
-    const accessToken = getToken();
-    if (accessToken) {
-      navigate("/");
+    if (isAuthenticated()) {
+      navigate("/", { replace: true });
     }
   }, [navigate]);
 

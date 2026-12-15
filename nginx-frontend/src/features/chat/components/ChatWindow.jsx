@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Box,
   Typography,
@@ -21,23 +21,22 @@ export default function ChatWindow({
   messageError,
 }) {
   const messageContainerRef = useRef(null);
-
-  const scrollToBottom = useCallback(() => {
-    if (messageContainerRef.current) {
-      messageContainerRef.current.scrollTop =
-        messageContainerRef.current.scrollHeight;
-      setTimeout(() => {
-        if (messageContainerRef.current) {
-          messageContainerRef.current.scrollTop =
-            messageContainerRef.current.scrollHeight;
-        }
-      }, 100);
-    }
-  }, []);
+  const selectedConversationId = selectedConversation?.id;
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, selectedConversation, scrollToBottom]);
+    const container = messageContainerRef.current;
+    if (!container) return undefined;
+
+    container.scrollTop = container.scrollHeight;
+    const timer = setTimeout(() => {
+      if (messageContainerRef.current) {
+        messageContainerRef.current.scrollTop =
+          messageContainerRef.current.scrollHeight;
+      }
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [messages, selectedConversationId]);
 
   return (
     <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column" }}>

@@ -1,5 +1,5 @@
 // src/components/header/Header.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Badge from "@mui/material/Badge";
@@ -19,6 +19,7 @@ import ProfileMenu from "./ProfileMenu";
 import MobileMenu from "./MobileMenu";
 import { useUser } from "@/providers/UserProvider";
 import { useColorMode } from "@/context/ColorModeContext";
+import { isAuthenticated } from "@/features/auth/services/authenticationService";
 import { getAvatarUrl } from "@/utils/avatarUtils";
 import { getUnreadNotificationCount, readAllNotification } from "@/features/notifications/services/notificationService"; // <-- Import service lấy số lượng chưa đọc
 
@@ -33,56 +34,77 @@ export default function Header() {
   const { currentUser } = useUser();
   const { mode, toggleColorMode } = useColorMode();
 
-  useEffect(() => {
-    fetchUnreadCount();
+  const fetchUnreadCount = useCallback(async () => {
+    if (!isAuthenticated()) return 0;
+    const res = await getUnreadNotificationCount();
+    return res?.data?.result || 0;
   }, []);
 
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await getUnreadNotificationCount();
-      setUnreadCount(res?.data?.result || 0);
-    } catch (err) {
-      console.error("Failed to load unread notification count", err);
-    }
-  };
+  useEffect(() => {
+    let cancelled = false;
 
-  const handleNotificationOpen = async (event) => {
-    setNotificationAnchorEl(event.currentTarget);
-
-    if (unreadCount > 0) {
+    const loadUnreadCount = async () => {
       try {
-        await readAllNotification();
-        setUnreadCount(0);
+        const count = await fetchUnreadCount();
+        if (!cancelled) {
+          setUnreadCount(count);
+        }
       } catch (err) {
-        console.error("Failed to mark notifications as read", err);
+        console.error("Failed to load unread notification count", err);
       }
-    }
-  };
+    };
 
-  const handleNotificationClose = () => {
+    loadUnreadCount();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchUnreadCount]);
+
+  const handleNotificationOpen = useCallback(
+    async (event) => {
+      setNotificationAnchorEl(event.currentTarget);
+
+      if (unreadCount > 0) {
+        try {
+          await readAllNotification();
+          setUnreadCount(0);
+        } catch (err) {
+          console.error("Failed to mark notifications as read", err);
+        }
+      }
+    },
+    [unreadCount]
+  );
+
+  const handleNotificationClose = useCallback(() => {
     setNotificationAnchorEl(null);
     setUnreadCount(0);
-  };
+  }, []);
 
-  const handleMessageOpen = (event) => {
+  const handleMessageOpen = useCallback((event) => {
     setMessageAnchorEl(event.currentTarget);
-  };
+  }, []);
 
-  const handleMessageClose = () => {
+  const handleMessageClose = useCallback(() => {
     setMessageAnchorEl(null);
-  };
+  }, []);
 
-  const handleProfileMenuOpen = (event) => {
+  const handleProfileMenuOpen = useCallback((event) => {
     setProfileAnchor(event.currentTarget);
-  };
+  }, []);
 
-  const handleMobileMenuOpen = (event) => {
+  const handleProfileMenuClose = useCallback(() => {
+    setProfileAnchor(null);
+  }, []);
+
+  const handleMobileMenuOpen = useCallback((event) => {
     setMobileMoreAnchorEl(event.currentTarget);
-  };
+  }, []);
 
-  const handleMobileMenuClose = () => {
+  const handleMobileMenuClose = useCallback(() => {
     setMobileMoreAnchorEl(null);
-  };
+  }, []);
 
   return (
     <Box sx={{ flexGrow: 1, display: "flex", alignItems: "center" }}>
@@ -177,7 +199,7 @@ export default function Header() {
       <ProfileMenu
         anchorEl={profileAnchor}
         open={Boolean(profileAnchor)}
-        onClose={() => setProfileAnchor(null)}
+        onClose={handleProfileMenuClose}
       />
       <NotificationMenu
         anchorEl={notificationAnchorEl}

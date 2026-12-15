@@ -1,14 +1,25 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+} from "react";
+import { useLocation } from "react-router-dom";
 import { getMyInfo } from "../features/profile/services/userService";
 import { isAuthenticated, getCurrentUserId } from "../features/auth/services/authenticationService";
 import { AuthContext } from "../context/AuthContext";
+import { isSocketBlockedPath } from "../services/socketService";
 
 const UserContext = createContext(null);
 
 export const UserProvider = ({ children }) => {
+  const { pathname } = useLocation();
   const authContext = useContext(AuthContext);
-  const isAuth = authContext?.isAuthenticated;
+  const isAuth = Boolean(authContext?.isAuthenticated);
   const userId = authContext?.userId;
+  const isBlockedRoute = isSocketBlockedPath(pathname);
 
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -52,24 +63,31 @@ export const UserProvider = ({ children }) => {
     }
   }, []);
 
+  const canLoadUser = !isBlockedRoute && (isAuth || isAuthenticated());
+
   useEffect(() => {
-    if (isAuth || isAuthenticated()) {
+    if (canLoadUser) {
       fetchCurrentUser();
-    } else {
+    } else if (!isAuth && !isAuthenticated()) {
       setCurrentUser(null);
       setLoading(false);
+    } else {
+      setLoading(false);
     }
-  }, [isAuth, userId, fetchCurrentUser]);
+  }, [canLoadUser, isAuth, userId, fetchCurrentUser]);
+
+  const value = useMemo(
+    () => ({
+      currentUser,
+      setCurrentUser,
+      loading,
+      refreshUser: fetchCurrentUser,
+    }),
+    [currentUser, loading, fetchCurrentUser]
+  );
 
   return (
-    <UserContext.Provider
-      value={{
-        currentUser,
-        setCurrentUser,
-        loading,
-        refreshUser: fetchCurrentUser,
-      }}
-    >
+    <UserContext.Provider value={value}>
       {children}
     </UserContext.Provider>
   );

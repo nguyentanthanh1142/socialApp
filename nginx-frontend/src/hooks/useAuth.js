@@ -1,5 +1,5 @@
 // src/hooks/useAuth.js
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import {
   logIn,
   logOut,
@@ -134,19 +134,34 @@ export const useAuth = () => {
     setIsFirstLogin(false);
   }, []);
 
-  return {
-    isAuthenticated,
-    isFirstLogin,
-    userId,
-    user,
-    loading,
-    error,
-    login,
-    logout,
-    verifySession,
-    completeOnboardingFlag,
-    getCurrentUserId,
-  };
+  return useMemo(
+    () => ({
+      isAuthenticated,
+      isFirstLogin,
+      userId,
+      user,
+      loading,
+      error,
+      login,
+      logout,
+      verifySession,
+      refresh: verifySession,
+      completeOnboardingFlag,
+      getCurrentUserId,
+    }),
+    [
+      isAuthenticated,
+      isFirstLogin,
+      userId,
+      user,
+      loading,
+      error,
+      login,
+      logout,
+      verifySession,
+      completeOnboardingFlag,
+    ]
+  );
 };
 
 export default useAuth;

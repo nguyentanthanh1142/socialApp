@@ -19,14 +19,11 @@ public class WebSocketSessionService {
     public void deleteSession(String sessionId) {
         repository.deleteBySocketSessionId(sessionId);
     }
-    public WebSocketSession findByDevice(String deviceId) {
-       return repository.findBySocketSessionId(deviceId);
-    }
 
     public WebSocketSession updateWebSocketSession(WebSocketSession session) { return repository.save(session); }
     public WebSocketSession findBySocketSessionId(String sessionId) {
         return repository.findBySocketSessionId(sessionId);
     };
 
-    public WebSocketSession findByUserIdAndDeviceId(String userId, String deviceId) { return repository.findByUserIdAndSocketSessionId(userId, deviceId); }
+    public WebSocketSession findByUserIdAndDeviceId(String userId, String deviceId) { return repository.findByUserIdAndDeviceId(userId, deviceId); }
 }

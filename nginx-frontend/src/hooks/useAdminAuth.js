@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import axios from "axios";
 import {
   adminLogIn,
@@ -90,14 +90,17 @@ export const useAdminAuth = () => {
     }
   }, []);
 
-  return {
-    isAuthenticated,
-    loading,
-    error,
-    login: doLogin,
-    logout: doLogout,
-    refresh,
-  };
+  return useMemo(
+    () => ({
+      isAuthenticated,
+      loading,
+      error,
+      login: doLogin,
+      logout: doLogout,
+      refresh,
+    }),
+    [isAuthenticated, loading, error, doLogin, doLogout, refresh]
+  );
 };
 
 export default useAdminAuth;

@@ -1,4 +1,4 @@
-package com.ntt.file_service.configuration;
+package com.ntt.file_service.external.cloudinary;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;

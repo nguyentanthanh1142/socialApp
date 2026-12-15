@@ -5,14 +5,12 @@ import {
   isAuthenticated as checkIsAuthenticated,
 } from "../services/authenticationService";
 import { OAuthConfig } from "@/configurations/configuration";
-import { useSocket } from "@/providers/SocketProvider";
 import { AuthContext } from "@/context/AuthContext";
 import LoginForm from "../components/LoginForm";
 
 export default function Login() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { reconnect } = useSocket();
   const { login, isAuthenticated: isAuth, isFirstLogin } = useContext(AuthContext);
 
   const [username, setUsername] = useState("");
@@ -79,9 +77,6 @@ export default function Login() {
     try {
       if (typeof login === "function") {
         await login(username, password);
-      }
-      if (typeof reconnect === "function") {
-        reconnect();
       }
       navigate(isFirstLoginFromStorage() ? "/onboarding" : "/", { replace: true });
     } catch (error) {
