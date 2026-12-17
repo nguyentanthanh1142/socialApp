@@ -23,6 +23,10 @@ app:
   services:
     profile:
       url: ${PROFILE_SERVICE_URL:http://localhost:8081/profile}
+  security:
+    jwt:
+      jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8080/identity/.well-known/jwks.json}
+      issuer: ${JWT_ISSUER:ntt.com}
 jwt:
   signerKey: ${JWT_SIGNER_KEY:}
 springdoc:

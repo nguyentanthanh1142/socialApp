@@ -15,7 +15,6 @@ import com.ntt.post_service.dto.request.PostUpdateRequest;
 import com.ntt.post_service.dto.response.*;
 import com.ntt.post_service.enitity.Post;
 import com.ntt.post_service.enums.PostStatus;
-import com.ntt.post_service.exception.ErrorCode;
 import com.ntt.post_service.exception.PostErrorCode;
 import com.ntt.post_service.mapper.PostMapper;
 import com.ntt.post_service.repository.CommentRepository;
