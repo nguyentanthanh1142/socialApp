@@ -1,0 +1,61 @@
+server:
+  port: 0
+  servlet:
+    context-path: /profile
+
+spring:
+  application:
+    name: profile-service
+  neo4j:
+    uri: bolt://localhost:7687
+    authentication:
+      username: neo4j
+      password: test-neo4j-password
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      username: default
+      password: ""
+      ssl:
+        enabled: false
+  kafka:
+    bootstrap-servers: localhost:9094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.ntt.common_lib.event,com.ntt.profile_service.dto.request,com.ntt.common_lib.dto
+
+app:
+  services:
+    file-service: http://localhost:8084/file
+    identity-service: http://localhost:8080/identity
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+jwt:
+  signerKey: test-jwt-signer-key-min-32-chars-for-local-testing
+  serviceKey: test-jwt-signer-key-min-32-chars-for-local-testing
+
+org:
+  neo4j:
+    migrations:
+      enabled: false
+      locations: classpath:neo4j/migrations
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always

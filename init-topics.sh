@@ -1,8 +1,8 @@
 #!/bin/bash
 echo "Waiting for Kafka to be ready..."
 
-# Danh sách toàn bộ các Kafka topics quét được từ source code của ông
 TOPICS=(
+  "user-creation"
   "file-uploaded-topic"
   "file-deleted-topic"
   "chat-topic"

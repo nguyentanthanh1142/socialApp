@@ -1,0 +1,30 @@
+JWT_SERVICE_KEY: test-jwt-service-key-min-32-chars-for-local-testing
+JWT_SIGNER_KEY: test-jwt-signer-key-min-32-chars-for-local-testing
+REDIS_HOST: localhost
+REDIS_PORT: 6379
+REDIS_PASSWORD: ""
+BREVO_API_KEY: test-brevo-api-key
+
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      username: default
+      password: ""
+      ssl:
+        enabled: false
+    mongodb:
+      uri: mongodb://localhost:27017/notification-service-test
+      auto-index-creation: false
+  kafka:
+    bootstrap-servers: localhost:9094
+    listener:
+      auto-startup: false
+  notification:
+    email:
+      apikey: test-brevo-api-key
+
+jwt:
+  serviceKey: test-jwt-service-key-min-32-chars-for-local-testing
+  signerKey: test-jwt-signer-key-min-32-chars-for-local-testing

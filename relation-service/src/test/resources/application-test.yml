@@ -1,0 +1,16 @@
+JWT_SIGNER_KEY: test-jwt-signer-key-min-32-chars-for-local-testing
+JWT_SERVICE_KEY: test-jwt-service-key-min-32-chars-for-local-testing
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/relation-service-test
+      auto-index-creation: false
+  kafka:
+    bootstrap-servers: localhost:9094
+    listener:
+      auto-startup: false
+
+jwt:
+  signerKey: test-jwt-signer-key-min-32-chars-for-local-testing
+  serviceKey: test-jwt-service-key-min-32-chars-for-local-testing

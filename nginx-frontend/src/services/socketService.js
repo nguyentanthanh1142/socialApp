@@ -65,13 +65,6 @@ export const createSocket = ({ token, deviceId, tabId, pathname } = {}) => {
     transports: ["polling", "websocket"],
     auth: {
       token: authToken,
-    },
-    extraHeaders: {
-      Authorization: `Bearer ${authToken}`,
-      "X-Device-Id": resolvedDeviceId,
-      "X-Tab-Id": resolvedTabId,
-    },
-    query: {
       deviceId: resolvedDeviceId,
       tabId: resolvedTabId,
     },

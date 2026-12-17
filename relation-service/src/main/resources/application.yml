@@ -18,13 +18,13 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        spring.json.trusted.packages: com.ntt.common_lib.event,com.ntt.relation_service.dto.request,com.ntt.common_lib.dto
+        spring.json.trusted.packages: "java.util,java.lang,com.ntt.common_lib.event,com.ntt.common_lib.event.chat,com.ntt.relation_service.dto.request,com.ntt.common_lib.dto"
 app:
   services:
     profile:
       url: ${PROFILE_SERVICE_URL:http://localhost:8081/profile}
 jwt:
-  signerKey: ${JWT_SIGNER_KEY}
+  signerKey: ${JWT_SIGNER_KEY:}
 springdoc:
   api-docs:
     path: /v3/api-docs

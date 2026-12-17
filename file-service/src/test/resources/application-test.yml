@@ -1,0 +1,23 @@
+JWT_SERVICE_KEY: test-jwt-service-key-min-32-chars-for-local-testing
+JWT_SIGNER_KEY: test-jwt-signer-key-min-32-chars-for-local-testing
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/file-service-test
+  kafka:
+    bootstrap-servers: localhost:9094
+    listener:
+      auto-startup: false
+
+app:
+  file:
+    storage-dir: ./target/test-uploads
+  cloudinary:
+    cloud-name: test-cloud
+    api-key: test-key
+    api-secret: test-secret
+
+jwt:
+  serviceKey: test-jwt-service-key-min-32-chars-for-local-testing
+  signerKey: test-jwt-signer-key-min-32-chars-for-local-testing

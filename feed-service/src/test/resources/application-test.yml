@@ -1,0 +1,20 @@
+JWT_SIGNER_KEY: test-jwt-signer-key-min-32-chars-for-local-testing
+JWT_SERVICE_KEY: test-jwt-service-key-min-32-chars-for-local-testing
+REDIS_HOST: localhost
+REDIS_PORT: 6379
+REDIS_PASSWORD: ""
+
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      username: default
+      password: ""
+  kafka:
+    listener:
+      auto-startup: false
+
+jwt:
+  signerKey: test-jwt-signer-key-min-32-chars-for-local-testing
+  serviceKey: test-jwt-service-key-min-32-chars-for-local-testing

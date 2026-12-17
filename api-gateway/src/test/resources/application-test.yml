@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: api-gateway
+app:
+  security:
+    jwt:
+      jwk-set-uri: http://localhost:8080/identity/.well-known/jwks.json

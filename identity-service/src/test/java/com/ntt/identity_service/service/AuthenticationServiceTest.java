@@ -2,10 +2,11 @@ package com.ntt.identity_service.service;
 
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.JWSObject;
-import com.nimbusds.jose.Payload;
-import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import com.ntt.common_lib.exception.AppException;
 import com.ntt.common_web.exception.CommonErrorCode;
 import com.ntt.identity_service.dto.request.AuthenticationRequest;
@@ -25,8 +26,9 @@ import com.ntt.identity_service.repository.UserRepository;
 import com.ntt.identity_service.repository.httpClient.OutboundIdentityClient;
 import com.ntt.identity_service.repository.httpClient.OutboundUserClient;
 import com.ntt.identity_service.repository.httpClient.ProfileClient;
-import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Date;
 import java.util.Optional;
 import java.util.Set;
@@ -38,8 +40,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.redis.core.SetOperations;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -53,7 +59,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 
 @SpringBootTest
-@TestPropertySource("/test.properties")
+@ActiveProfiles("test")
 class AuthenticationServiceTest {
 
     @Autowired
@@ -67,6 +73,9 @@ class AuthenticationServiceTest {
 
     @MockBean
     InvalidatedTokenRepository invalidatedTokenRepository;
+
+    @MockBean
+    StringRedisTemplate stringRedisTemplate;
 
     @MockBean
     OutboundIdentityClient outboundIdentityClient;
@@ -89,12 +98,27 @@ class AuthenticationServiceTest {
     @MockBean
     KafkaTemplate<String, Object> kafkaTemplate;
 
+    private RSAKey rsaKey;
+    private Clock clock;
     private User user;
     private AuthenticationRequest request;
     private String validTokenStr;
 
     @BeforeEach
     void setUp() throws Exception {
+        rsaKey = new RSAKeyGenerator(2048)
+                .keyID("test-rsa-key-id")
+                .generate();
+        clock = Clock.fixed(Instant.now(), ZoneOffset.UTC);
+
+        ValueOperations<String, String> valueOps = Mockito.mock(ValueOperations.class);
+        SetOperations<String, String> setOps = Mockito.mock(SetOperations.class);
+        Mockito.lenient().when(stringRedisTemplate.opsForValue()).thenReturn(valueOps);
+        Mockito.lenient().when(stringRedisTemplate.opsForSet()).thenReturn(setOps);
+        Mockito.lenient().when(stringRedisTemplate.hasKey(anyString())).thenReturn(false);
+
+        ReflectionTestUtils.setField(authenticationService, "rsaSigningKey", rsaKey);
+        ReflectionTestUtils.setField(authenticationService, "clock", clock);
         ReflectionTestUtils.setField(authenticationService, "signerKey", signerKey);
         ReflectionTestUtils.setField(authenticationService, "validDuration", 3600L);
         ReflectionTestUtils.setField(authenticationService, "refreshDuration", 36000L);
@@ -121,20 +145,27 @@ class AuthenticationServiceTest {
                 .password("password123")
                 .build();
 
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
                 .subject("user-id-123")
                 .issuer("ntt.com")
                 .issueTime(Date.from(now))
                 .expirationTime(Date.from(now.plusSeconds(3600)))
                 .jwtID(UUID.randomUUID().toString())
+                .claim("token_type", "access")
+                .claim("family_id", "family-test-1")
                 .build();
 
-        Payload payload = new Payload(claimsSet.toJSONObject());
-        JWSObject jwsObject = new JWSObject(header, payload);
-        jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
-        validTokenStr = jwsObject.serialize();
+        validTokenStr = signTestJwt(rsaKey, claimsSet);
+    }
+
+    private String signTestJwt(RSAKey signingKey, JWTClaimsSet claimsSet) throws Exception {
+        JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .keyID(signingKey.getKeyID())
+                .build();
+        SignedJWT signedJWT = new SignedJWT(header, claimsSet);
+        signedJWT.sign(new RSASSASigner(signingKey));
+        return signedJWT.serialize();
     }
 
     @Test
@@ -189,23 +220,20 @@ class AuthenticationServiceTest {
 
     @Test
     void introspect_invalidToken_returnsFalse() throws Exception {
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
                 .subject("user-id-123")
                 .issuer("ntt.com")
                 .issueTime(Date.from(now.minusSeconds(3600)))
                 .expirationTime(Date.from(now.minusSeconds(1800)))
                 .jwtID(UUID.randomUUID().toString())
+                .claim("token_type", "access")
                 .build();
 
-        Payload payload = new Payload(claimsSet.toJSONObject());
-        JWSObject jwsObject = new JWSObject(header, payload);
-        jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
-        String tokenStr = jwsObject.serialize();
+        String expiredTokenStr = signTestJwt(rsaKey, claimsSet);
 
         IntrospectRequest introspectRequest = IntrospectRequest.builder()
-                .token(tokenStr)
+                .token(expiredTokenStr)
                 .build();
 
         IntrospectResponse response = authenticationService.introspect(introspectRequest);
@@ -268,27 +296,28 @@ class AuthenticationServiceTest {
     @Test
     void refreshToken_success() throws Exception {
         String userId = user.getId();
-        Instant now = Instant.now();
+        String jti = UUID.randomUUID().toString();
+        String familyId = "family-refresh-1";
+        Instant now = Instant.now(clock);
 
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
                 .subject(userId)
                 .issuer("ntt.com")
                 .issueTime(Date.from(now))
                 .expirationTime(Date.from(now.plusSeconds(3600)))
-                .jwtID(UUID.randomUUID().toString())
+                .jwtID(jti)
+                .claim("token_type", "refresh")
+                .claim("family_id", familyId)
                 .build();
 
-        JWSObject jwsObject = new JWSObject(
-                new JWSHeader(JWSAlgorithm.HS512),
-                new Payload(claimsSet.toJSONObject())
-        );
-        jwsObject.sign(new MACSigner(signerKey.getBytes(StandardCharsets.UTF_8)));
-        String signedRefreshToken = jwsObject.serialize();
+        String signedRefreshToken = signTestJwt(rsaKey, claimsSet);
 
         RefreshRequest refreshRequest = RefreshRequest.builder()
                 .token(signedRefreshToken)
                 .build();
 
+        Mockito.when(stringRedisTemplate.opsForValue().get("rt:state:" + jti)).thenReturn("ACTIVE");
+        Mockito.when(stringRedisTemplate.getExpire("rt:state:" + jti)).thenReturn(3600L);
         Mockito.when(invalidatedTokenRepository.existsById(anyString())).thenReturn(false);
         Mockito.when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 

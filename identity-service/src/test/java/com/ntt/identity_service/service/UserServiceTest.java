@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 import com.ntt.identity_service.dto.request.UserCreationRequest;
@@ -23,7 +24,7 @@ import com.ntt.identity_service.entity.User;
 import com.ntt.identity_service.repository.UserRepository;
 
 @SpringBootTest
-@TestPropertySource("/test.properties")
+@ActiveProfiles("test")
 public class UserServiceTest {
 
     @Autowired

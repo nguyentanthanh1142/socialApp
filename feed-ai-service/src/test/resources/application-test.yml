@@ -1,0 +1,21 @@
+GEMINI_KEY: test-gemini-api-key
+REDIS_HOST: localhost
+REDIS_PORT: 6379
+REDIS_PASSWORD: ""
+
+spring:
+  ai:
+    openai:
+      api-key: test-gemini-api-key
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      username: default
+      password: ""
+      ssl:
+        enabled: false
+  kafka:
+    bootstrap-servers: localhost:9094
+    listener:
+      auto-startup: false
