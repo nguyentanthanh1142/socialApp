@@ -78,16 +78,16 @@ public class ConversationService {
                             ParticipantInfo.builder()
                                     .userId(userId)
                                     .username(userInfo.getUsername())
-                                    .firstname(userInfo.getFirstname())
-                                    .lastname(userInfo.getLastname())
-                                    .avatar(userInfo.getAvatar())
+                                    .firstName(userInfo.getFirstName())
+                                    .lastName(userInfo.getLastName())
+                                    .avatarUrl(userInfo.getAvatarUrl())
                                     .build(),
                             ParticipantInfo.builder()
                                     .userId(participantInfo.getUserId())
                                     .username(participantInfo.getUsername())
-                                    .firstname(participantInfo.getFirstname())
-                                    .lastname(participantInfo.getLastname())
-                                    .avatar(participantInfo.getAvatar())
+                                    .firstName(participantInfo.getFirstName())
+                                    .lastName(participantInfo.getLastName())
+                                    .avatarUrl(participantInfo.getAvatarUrl())
                                     .build()
                     );
 
@@ -124,7 +124,7 @@ public class ConversationService {
                 .filter(participantInfo -> !participantInfo.getUserId().equals(currentUserId))
                 .findFirst().ifPresent(participantInfo -> {
                     response.setConversationName(participantInfo.getUsername());
-                    response.setConversationAvatar(participantInfo.getAvatar());
+                    response.setConversationAvatar(participantInfo.getAvatarUrl());
                 });
 
         return response;

@@ -79,7 +79,7 @@ export default function ProfileFriends({ user }) {
   return (
     <Grid container spacing={2}>
       {friends.map((f) => {
-        const name = f.name || [f.firstname, f.lastname].filter(Boolean).join(" ") || f.username;
+        const name = f.name || [f.firstName, f.lastName].filter(Boolean).join(" ") || f.username;;
         return (
           <Grid item xs={6} sm={4} md={3} key={f.id || f.userId}>
             <Card
@@ -116,7 +116,7 @@ export default function ProfileFriends({ user }) {
                   <Avatar src={getAvatarUrl(hoveredFriend.avatarUrl || hoveredFriend.avatar, hoveredFriend.gender)} />
                   <Box>
                     <Typography variant="subtitle1" fontWeight="bold">
-                      {hoveredFriend.name || [hoveredFriend.firstname, hoveredFriend.lastname].filter(Boolean).join(' ') || hoveredFriend.username}
+                      {hoveredFriend.name || [hoveredFriend.firstName, hoveredFriend.lastName].filter(Boolean).join(' ') || hoveredFriend.username}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       @{hoveredFriend.username}

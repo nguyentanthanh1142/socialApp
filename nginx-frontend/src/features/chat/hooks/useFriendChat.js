@@ -22,7 +22,7 @@ const normalizeContact = (item) => {
     conversationName:
       item.conversationName ||
       targetParticipant?.username ||
-      [targetParticipant?.firstname, targetParticipant?.lastname].filter(Boolean).join(" ") ||
+      [targetParticipant?.firstName, targetParticipant?.lastName].filter(Boolean).join(" ") ||
       "Unknown",
     conversationAvatar:
       item.conversationAvatar || targetParticipant?.avatarUrl || targetParticipant?.avatar || "",

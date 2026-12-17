@@ -14,9 +14,9 @@ public class ProfileCreationRequest {
     String userId;
     String username;
     String email;
-    String lastname;
-    String firstname;
+    String lastName;
+    String firstName;
     LocalDate birthday;
-    String city;
-    String avatar;
+    String currentCity;
+    String avatarUrl;
 }

@@ -13,11 +13,11 @@ import java.time.LocalDate;
  public class UserProfileResponse {
      String id;
      String userId;
-     String lastname;
-     String firstname;
+     String lastName;
+     String firstName;
      LocalDate birthday;
-     String city;
-     String avatar;
+     String currentCity;
+     String avatarUrl;
      String email;
      String username;
  }

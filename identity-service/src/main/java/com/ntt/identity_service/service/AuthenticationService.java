@@ -430,9 +430,9 @@ public class AuthenticationService {
                     var profileResponse = profileClient.createProfile(ProfileCreationRequest.builder()
                             .userId(user.getId())
                             .email(userInfo.getEmail())
-                            .firstname(userInfo.getGivenName())
-                            .lastname(userInfo.getFamilyName())
-                            .avatar(userInfo.getPicture())
+                            .firstName(userInfo.getGivenName())
+                            .lastName(userInfo.getFamilyName())
+                            .avatarUrl(userInfo.getPicture())
                             .username(generatedUsername)
                             .build());
                     log.info("Profile created response: {}", profileResponse);

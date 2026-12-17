@@ -2,7 +2,6 @@ package com.ntt.notification_service.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ntt.common_lib.cache.UserProfileCache;
-import com.ntt.common_lib.dto.AuthorDTO;
 import com.ntt.common_lib.dto.UserProfileDTO;
 import com.ntt.notification_service.dto.response.UserProfileResponse;
 import com.ntt.notification_service.repository.httpclient.ProfileClient;
@@ -76,10 +75,10 @@ public class UserProfileCacheImpl implements UserProfileCache {
     {
         return UserProfileDTO.builder()
                 .userId(profile.getUserId())
-                .firstName(profile.getFirstname())
-                .lastName(profile.getLastname())
+                .firstName(profile.getFirstName())
+                .lastName(profile.getLastName())
                 .username(profile.getUsername())
-                .avatarUrl(profile.getAvatar())
+                .avatarUrl(profile.getAvatarUrl())
                 .build();
     }
 

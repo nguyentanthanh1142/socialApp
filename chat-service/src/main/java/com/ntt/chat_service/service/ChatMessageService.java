@@ -79,7 +79,6 @@ public class ChatMessageService {
 
             conversation = conversationRepository.findByParticipantsHash(participantsHash)
                     .orElseGet(() -> {
-                        // Nếu chưa có -> Tự động tạo mới phòng chat 1-1 ngay tại đây
                         log.info("Creating new direct conversation between {} and {}", userId, recipientId);
 
                         var senderProfile = profileClient.getProfile(userId).getResult();
@@ -91,16 +90,16 @@ public class ChatMessageService {
                                         ParticipantInfo.builder()
                                                 .userId(senderProfile.getUserId())
                                                 .username(senderProfile.getUsername())
-                                                .firstname(senderProfile.getFirstname())
-                                                .lastname(senderProfile.getLastname())
-                                                .avatar(senderProfile.getAvatar())
+                                                .firstName(senderProfile.getFirstName())
+                                                .lastName(senderProfile.getLastName())
+                                                .avatarUrl(senderProfile.getAvatarUrl())
                                                 .build(),
                                         ParticipantInfo.builder()
                                                 .userId(recipientProfile.getUserId())
                                                 .username(recipientProfile.getUsername())
-                                                .firstname(recipientProfile.getFirstname())
-                                                .lastname(recipientProfile.getLastname())
-                                                .avatar(recipientProfile.getAvatar())
+                                                .firstName(recipientProfile.getFirstName())
+                                                .lastName(recipientProfile.getLastName())
+                                                .avatarUrl(recipientProfile.getAvatarUrl())
                                                 .build()
                                 ))
                                 .createdDate(Instant.now())
@@ -132,9 +131,9 @@ public class ChatMessageService {
         chatmessage.setSender(ParticipantInfo.builder()
                 .userId(userInfo.getUserId())
                 .username(userInfo.getUsername())
-                .firstname(userInfo.getFirstname())
-                .lastname(userInfo.getLastname())
-                .avatar(userInfo.getAvatar())
+                .firstName(userInfo.getFirstName())
+                .lastName(userInfo.getLastName())
+                .avatarUrl(userInfo.getAvatarUrl())
                 .build());
         chatmessage.setCreatedDate(Instant.now());
         chatmessage = repository.save(chatmessage);
@@ -151,7 +150,7 @@ public class ChatMessageService {
                 .type(ChatMessageType.TEXT)
                 .sender(UserInfo.builder()
                         .name(userInfo.getUsername())
-                        .avatarUrl(userInfo.getAvatar())
+                        .avatarUrl(userInfo.getAvatarUrl())
                         .id(userInfo.getUserId())
                         .build())
                 .build();

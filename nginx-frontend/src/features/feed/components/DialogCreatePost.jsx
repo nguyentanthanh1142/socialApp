@@ -65,7 +65,7 @@ export default function DialogCreatePost({
   const displayName =
     currentUser?.name ||
     currentUser?.displayName ||
-    [currentUser?.firstname, currentUser?.lastname].filter(Boolean).join(" ") ||
+    [currentUser?.firstName, currentUser?.lastName].filter(Boolean).join(" ") ||
     currentUser?.username ||
     "User";
   const avatarSrc = currentUser?.avatarUrl || currentUser?.avatar || "";

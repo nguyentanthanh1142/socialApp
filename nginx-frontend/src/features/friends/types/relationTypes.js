@@ -15,9 +15,9 @@
  * @typedef {Object} Participant
  * @property {string} userId
  * @property {string} username
- * @property {string} firstname
- * @property {string} lastname
- * @property {string} avatar
+ * @property {string} firstName
+ * @property {string} lastName
+ * @property {string} avatarUrl
  * 
  * @typedef {Object} RelationResponse
  * @property {string} id

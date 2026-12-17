@@ -2,7 +2,6 @@ package com.ntt.feed_service.cache;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ntt.common_lib.cache.UserProfileCache;
-import com.ntt.common_lib.dto.AuthorDTO;
 import com.ntt.common_lib.dto.UserProfileDTO;
 import com.ntt.feed_service.dto.response.UserProfileResponse;
 import com.ntt.feed_service.repository.httpClient.ProfileClient;
@@ -10,7 +9,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -62,11 +60,11 @@ public class UserProfileCacheImpl implements UserProfileCache {
 
             UserProfileDTO userProfileDTO = UserProfileDTO.builder()
                     .userId(profile.getUserId())
-                    .firstName(profile.getFirstname())
-                    .lastName(profile.getLastname())
+                    .firstName(profile.getFirstName())
+                    .lastName(profile.getLastName())
                     .username(profile.getUsername())
                     .fullName(profile.getUsername())
-                    .avatarUrl(profile.getAvatar())
+                    .avatarUrl(profile.getAvatarUrl())
                     .build();
 
             userProfileRedisTemplate.opsForValue().set(key, userProfileDTO, TTL);

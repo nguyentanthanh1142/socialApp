@@ -36,18 +36,18 @@ export const outbound = async (code) => {
 export const register = async (
   username,
   password,
-  firstname,
-  lastname,
-  city,
+  firstName,
+  lastName,
+  currentCity,
   email,
   birthday
 ) => {
   return await axiosPublicClient.post(API.REGISTER, {
     username,
     password,
-    firstname,
-    lastname,
-    city,
+    firstName,
+    lastName,
+    currentCity,
     email,
     birthday,
   });

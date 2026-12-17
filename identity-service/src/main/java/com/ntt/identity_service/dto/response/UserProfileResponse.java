@@ -15,7 +15,7 @@ import java.time.LocalDate;
      String lastName;
      String firstName;
      LocalDate birthday;
-     String city;
+     String currentCity;
      String username;
      String email;
      boolean noPassword;

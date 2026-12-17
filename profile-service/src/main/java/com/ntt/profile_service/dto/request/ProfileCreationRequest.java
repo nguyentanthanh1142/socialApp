@@ -15,13 +15,13 @@ import java.time.LocalDate;
 public class ProfileCreationRequest {
 
     String userId;
-    String lastname;
-    String firstname;
+    String lastName;
+    String firstName;
     LocalDate birthday;
-    String city;
+    String currentCity;
     String email;
     String username;
-    String avatar;
+    String avatarUrl;
     @Builder.Default
     int gender = Gender.UNKNOWN;
 }
