@@ -32,7 +32,7 @@ import reactor.core.publisher.Mono;
 public class AuthenticationController {
     AuthenticationService authenticationService;
 
-    @Value("${app.url.frontend:http://localhost:3000}")
+    @Value("${app.frontend.url:http://localhost:3000}")
     @NonFinal
     String frontendUrl;
 
