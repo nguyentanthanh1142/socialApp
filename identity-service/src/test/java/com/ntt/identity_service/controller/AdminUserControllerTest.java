@@ -55,7 +55,7 @@ public class AdminUserControllerTest {
     }
 
     @Test
-    @WithMockUser(authorities = {"ROLE_ADMIN"})
+    @WithMockUser(authorities = {"ROLE_ADMIN" ,"ROLE_SERVICE"})
     void getUsers_validRequest_success() throws Exception {
         PageResponse<UserResponse> pageResponse = PageResponse.<UserResponse>builder()
                 .currentPage(1)
@@ -76,7 +76,7 @@ public class AdminUserControllerTest {
     }
 
     @Test
-    @WithMockUser(authorities = {"ROLE_ADMIN"})
+    @WithMockUser(authorities = {"ROLE_ADMIN" ,"ROLE_SERVICE"})
     void getStats_validRequest_success() throws Exception {
         UserStatsResponse statsResponse = UserStatsResponse.builder().build();
         when(userService.getUserStats()).thenReturn(statsResponse);
@@ -87,7 +87,7 @@ public class AdminUserControllerTest {
     }
 
     @Test
-    @WithMockUser(authorities = {"ROLE_ADMIN"})
+    @WithMockUser(authorities = {"ROLE_ADMIN" ,"ROLE_SERVICE"})
     void getUser_validId_success() throws Exception {
         when(userService.getUserByIdForAdmin("u-100")).thenReturn(userResponse);
 
@@ -98,7 +98,7 @@ public class AdminUserControllerTest {
     }
 
     @Test
-    @WithMockUser(authorities = {"ROLE_ADMIN"})
+    @WithMockUser(authorities = {"ROLE_ADMIN" ,"ROLE_SERVICE"})
     void updateStatus_validRequest_success() throws Exception {
         UserStatusUpdateRequest request = UserStatusUpdateRequest.builder()
                 .status(UserStatus.BANNED) //

@@ -5,6 +5,18 @@ spring:
   data:
     mongodb:
       uri: mongodb://localhost:27017/admin-service-test
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8081/identity/.well-known/jwks.json
+
+app:
+  security:
+    issuer: ntt.com
+    clock-skew: 30s
+    service-token:
+      secret: test-jwt-service-key-min-32-chars-for-local-testing
 
 jwt:
   serviceKey: test-jwt-service-key-min-32-chars-for-local-testing

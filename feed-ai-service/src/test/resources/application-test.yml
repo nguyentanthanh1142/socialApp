@@ -19,3 +19,14 @@ spring:
     bootstrap-servers: localhost:9094
     listener:
       auto-startup: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8081/identity/.well-known/jwks.json
+app:
+  security:
+    issuer: ntt.com
+    clock-skew: 30s
+    service-token:
+      secret: test-jwt-service-key-min-32-chars-for-local-testing

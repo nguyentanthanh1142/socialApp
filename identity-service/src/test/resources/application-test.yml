@@ -21,6 +21,11 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8081/identity/.well-known/jwks.json
 
 outbound:
   identity:
@@ -48,6 +53,10 @@ app:
     secret-key: test-seeder-secret-key
   security:
     seed-users-enabled: false
+    issuer: ntt.com
+    clock-skew: 30s
+    service-token:
+      secret: test-jwt-service-key-min-32-chars-for-local-testing
 
 logging:
   level:

@@ -6,6 +6,11 @@ server:
 spring:
   application:
     name: profile-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8081/identity/.well-known/jwks.json
   neo4j:
     uri: bolt://localhost:7687
     authentication:
@@ -34,6 +39,11 @@ app:
   services:
     file-service: http://localhost:8084/file
     identity-service: http://localhost:8080/identity
+  security:
+    issuer: ntt.com
+    clock-skew: 30s
+    service-token:
+      secret: test-jwt-service-key-min-32-chars-for-local-testing
 
 springdoc:
   api-docs:

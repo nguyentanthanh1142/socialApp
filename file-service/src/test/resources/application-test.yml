@@ -9,6 +9,11 @@ spring:
     bootstrap-servers: localhost:9094
     listener:
       auto-startup: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8081/identity/.well-known/jwks.json
 
 app:
   file:
@@ -17,6 +22,11 @@ app:
     cloud-name: test-cloud
     api-key: test-key
     api-secret: test-secret
+  security:
+    issuer: ntt.com
+    clock-skew: 30s
+    service-token:
+      secret: test-jwt-service-key-min-32-chars-for-local-testing
 
 jwt:
   serviceKey: test-jwt-service-key-min-32-chars-for-local-testing

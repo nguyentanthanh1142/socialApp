@@ -28,10 +28,19 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         spring.json.trusted.packages: com.ntt.common_lib.event,com.ntt.profile_service.dto.request,com.ntt.common_lib.dto
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8080/identity/.well-known/jwks.json}
 app:
   services:
     file-service: ${FILE_SERVICE_URL:http://localhost:8084/file}
     identity-service: ${IDENTITY_SERVICE_URL:http://localhost:8080/identity}
+  security:
+    issuer: ntt.com
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET:}
 springdoc:
   api-docs:
     path: /v3/api-docs
@@ -39,6 +48,7 @@ springdoc:
     path: /swagger-ui.html
 jwt:
   signerKey: ${JWT_SIGNER_KEY:}
+  serviceKey: ${JWT_SERVICE_KEY:}
 org:
   neo4j:
     migrations:

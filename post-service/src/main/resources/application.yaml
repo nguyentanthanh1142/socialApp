@@ -43,6 +43,11 @@ app:
       url: ${PROFILE_SERVICE_URL:http://localhost:8081/profile}
     file:
       url: ${FILE_SERVICE_URL:http://localhost:8084/file}
+  security:
+    issuer: ntt.com
+    service-token:
+      secret: ${SERVICE_TOKEN_SECRET:}
+
 feign:
   httpclient:
     hc5:
@@ -57,4 +62,4 @@ management:
     health:
       show-details: always
 jwt:
-  serviceKey: ${JWT_SERVICE_KEY}
+  serviceKey: ${JWT_SERVICE_KEY:}

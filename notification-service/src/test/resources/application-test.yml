@@ -24,7 +24,18 @@ spring:
   notification:
     email:
       apikey: test-brevo-api-key
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8081/identity/.well-known/jwks.json
 
 jwt:
   serviceKey: test-jwt-service-key-min-32-chars-for-local-testing
   signerKey: test-jwt-signer-key-min-32-chars-for-local-testing
+app:
+  security:
+    issuer: ntt.com
+    clock-skew: 30s
+    service-token:
+      secret: test-jwt-service-key-min-32-chars-for-local-testing

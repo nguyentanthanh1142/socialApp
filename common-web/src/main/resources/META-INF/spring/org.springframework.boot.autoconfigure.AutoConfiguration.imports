@@ -1,1 +1,2 @@
 com.ntt.common_web.CommonWebAutoConfiguration
+com.ntt.common_web.security.JwtDecoderAutoConfiguration
